@@ -44,6 +44,7 @@ export default function Page() {
   const [loginId, setLoginId] = useState('')
   const [loginPw, setLoginPw] = useState('')
   const [loginErr, setLoginErr] = useState('')
+  const [doneGames, setDoneGames] = useState<Set<number>>(new Set())
 
   // ── Admin session ──────────────────────────────────────
   useEffect(() => {
@@ -76,19 +77,23 @@ export default function Page() {
     return () => document.removeEventListener('paste', handle)
   }, [step, activeTab]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Build MatchResult from DB rows ────────────────────
-  function buildResultFromDB(dbH: any[], allPlayers: Player[], rn: number): MatchResult | null {
-    const latestMatches = dbH.filter((h: any) => h.round_num === rn)
-    if (!latestMatches.length) return null
-    const matches = latestMatches.map((h: any, i: number) => {
+  // ── Build MatchResult from DB rows (전체 누적) ─────────
+  function buildResultFromDB(dbH: any[], allPlayers: Player[]): MatchResult | null {
+    if (!dbH?.length) return null
+    let gameNum = 1
+    const allMatches: any[] = []
+    const sorted = [...dbH].sort((a, b) => a.round_num - b.round_num)
+    for (const h of sorted) {
       const half = Math.floor(h.player_ids.length / 2)
       const team1 = h.player_ids.slice(0, half).map((id: string) => allPlayers.find(p => p.id === id)).filter(Boolean) as Player[]
       const team2 = h.player_ids.slice(half).map((id: string) => allPlayers.find(p => p.id === id)).filter(Boolean) as Player[]
-      return { number: i + 1, type: h.game_type, team1, team2, bal: 0, repeated: false }
-    }).filter((m: any) => m.team1.length && m.team2.length)
-    if (!matches.length) return null
-    const inMatch = new Set(matches.flatMap((m: any) => [...m.team1, ...m.team2].map((p: Player) => p.id)))
-    return { matches, remaining: allPlayers.filter(p => !inMatch.has(p.id)) }
+      if (team1.length && team2.length)
+        allMatches.push({ number: gameNum++, type: h.game_type, team1, team2, bal: 0, repeated: false })
+    }
+    if (!allMatches.length) return null
+    const maxRound = Math.max(...dbH.map((h: any) => h.round_num))
+    const latestIds = new Set(dbH.filter((h: any) => h.round_num === maxRound).flatMap((h: any) => h.player_ids as string[]))
+    return { matches: allMatches, remaining: allPlayers.filter(p => !latestIds.has(p.id)) }
   }
 
   // ── Load today's session ──────────────────────────────
@@ -104,7 +109,7 @@ export default function Page() {
       setMatchHistory(dbH.map((h: any) => [...h.player_ids].sort()))
       const rn = Math.max(...dbH.map((h: any) => h.round_num))
       setRoundNum(rn)
-      if (dbP?.length) { const r = buildResultFromDB(dbH, dbP, rn); if (r) setResult(r) }
+      if (dbP?.length) { const r = buildResultFromDB(dbH, dbP); if (r) setResult(r) }
     }
   }
 
@@ -123,7 +128,7 @@ export default function Page() {
           setMatchHistory(dbH.map((h: any) => [...h.player_ids].sort()))
           const rn = Math.max(...dbH.map((h: any) => h.round_num))
           setRoundNum(rn); setStep(3)
-          if (dbP) { const r = buildResultFromDB(dbH, dbP, rn); if (r) setResult(r) }
+          if (dbP) { const r = buildResultFromDB(dbH, dbP); if (r) setResult(r) }
         }
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'players', filter: `session_id=eq.${sessId}` }, (payload: any) => {
@@ -197,7 +202,9 @@ export default function Page() {
         for (const p of [...m.team1, ...m.team2])
           await supabase.from('players').update({ games_played: (p.games_played || 0) + 1 }).eq('id', p.id)
     }
-    // Update local state
+    // Update local state - 누적 게임 번호로 이어붙이기
+    const baseNum = result?.matches.length ?? 0
+    const newMatches = r.matches.map((m, i) => ({ ...m, number: baseNum + i + 1 }))
     setMatchHistory(prev => [...prev, ...r.matches.map(m => [...m.team1, ...m.team2].map(p => p.id).sort())])
     const updated = [...players]
     for (const m of r.matches)
@@ -205,7 +212,9 @@ export default function Page() {
         const idx = updated.findIndex(p => p.id === mp.id)
         if (idx !== -1) updated[idx] = { ...updated[idx], games_played: updated[idx].games_played + 1 }
       }
-    setPlayers(updated); setResult(r); setRoundNum(rn)
+    setPlayers(updated)
+    setResult({ matches: [...(result?.matches ?? []), ...newMatches], remaining: r.remaining })
+    setRoundNum(rn)
   }
 
   async function resetHistory() {
@@ -219,6 +228,14 @@ export default function Page() {
   }
 
   // ── Admin login/logout ────────────────────────────────
+  function toggleDone(num: number) {
+    setDoneGames(prev => {
+      const next = new Set(prev)
+      next.has(num) ? next.delete(num) : next.add(num)
+      return next
+    })
+  }
+
   function doLogin() {
     if (loginId === 'baejjang' && loginPw === '0033') {
       localStorage.setItem('baejjang_admin', '1')
@@ -575,7 +592,7 @@ export default function Page() {
                 return (
                   <div className="stats-row" style={{ marginBottom: 20 }}>
                     {[
-                      [result.matches.length,'이번 게임','var(--success)'],
+                      [result.matches.length,'총 게임','var(--success)'],
                       [tc['남자복식'],'남자복식','var(--male)'],
                       [tc['혼합복식'],'혼합복식','#cc5de8'],
                       [tc['여자복식'],'여자복식','var(--female)'],
@@ -592,11 +609,13 @@ export default function Page() {
               {/* Match cards */}
               <div className="match-list">
                 {result.matches.map(m => (
-                  <div key={m.number} className="mcard">
+                  <div key={m.number} className={`mcard${doneGames.has(m.number) ? ' mcard-done' : ''}`}>
                     <div className="mcard-head">
                       <span className="mgame-num">🏸 게임 {m.number}{m.repeated && <span className="repeat-warn">⚠️반복</span>}</span>
                       <span className={`mtype ${typeClass[m.type] || 'mt-other'}`}>{m.type}</span>
-                      <span className="mbal">{balLabel(m.bal)}</span>
+                      <button className={`btn-done${doneGames.has(m.number) ? ' done' : ''}`} onClick={() => toggleDone(m.number)}>
+                        {doneGames.has(m.number) ? '✓ 완료' : '완료'}
+                      </button>
                     </div>
                     <div className="mcard-body">
                       <div className="team-box">

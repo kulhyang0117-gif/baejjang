@@ -171,6 +171,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);min-height
 .team-total{text-align:center;font-size:0.72rem;color:var(--muted);margin-top:8px;padding-top:6px;border-top:1px solid var(--border);}
 .vs-txt{text-align:center;font-size:1.3rem;font-weight:900;color:var(--accent);text-shadow:0 0 16px rgba(245,197,24,0.4);}
 .repeat-warn{font-size:0.72rem;color:#ffa94d;margin-left:4px;}
+.mcard-done{opacity:0.5;border-color:rgba(81,207,102,0.3)!important;}
+.mcard-done .mcard-body{filter:grayscale(0.4);}
+.btn-done{padding:4px 12px;font-size:0.76rem;border-radius:8px;border:1px solid #444;background:transparent;color:#888;cursor:pointer;transition:all 0.2s;white-space:nowrap;font-weight:600;}
+.btn-done:hover{border-color:#69db7c;color:#69db7c;}
+.btn-done.done{background:rgba(81,207,102,0.15);border-color:#69db7c;color:#69db7c;}
 .remain-section{margin-top:20px;}
 .remain-lbl{font-size:0.82rem;color:var(--muted);margin-bottom:10px;}
 .remain-list{display:flex;flex-wrap:wrap;gap:8px;}
