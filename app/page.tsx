@@ -47,7 +47,7 @@ export default function Page() {
 
   // ── Admin session ──────────────────────────────────────
   useEffect(() => {
-    setIsAdmin(sessionStorage.getItem('baejjang_admin') === '1')
+    setIsAdmin(localStorage.getItem('baejjang_admin') === '1')
   }, [])
 
   // ── Date ──────────────────────────────────────────────
@@ -221,14 +221,14 @@ export default function Page() {
   // ── Admin login/logout ────────────────────────────────
   function doLogin() {
     if (loginId === 'baejjang' && loginPw === '0033') {
-      sessionStorage.setItem('baejjang_admin', '1')
+      localStorage.setItem('baejjang_admin', '1')
       setIsAdmin(true); setShowLogin(false); setLoginErr(''); setLoginId(''); setLoginPw('')
     } else {
       setLoginErr('아이디 또는 비밀번호가 올바르지 않습니다.')
     }
   }
   function doLogout() {
-    sessionStorage.removeItem('baejjang_admin')
+    localStorage.removeItem('baejjang_admin')
     setIsAdmin(false)
   }
 
