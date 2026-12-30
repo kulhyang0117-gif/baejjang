@@ -136,7 +136,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);min-height
 .av-sm-init{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;flex-shrink:0;}
 .av-remain-init{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:800;flex-shrink:0;}
 
-.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:0.78rem;font-weight:600;}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:0.78rem;font-weight:600;line-height:1;vertical-align:middle;}
 .chip-m{background:rgba(77,171,247,0.12);border:1px solid rgba(77,171,247,0.3);color:var(--male);}
 .chip-f{background:rgba(247,131,172,0.12);border:1px solid rgba(247,131,172,0.3);color:var(--female);}
 .chip-a{background:rgba(255,215,0,0.12);border:1px solid rgba(255,215,0,0.3);color:var(--grade-a);}
@@ -168,6 +168,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);min-height
 .team-player-left{display:flex;align-items:center;gap:8px;flex:1;min-width:0;}
 .pname{font-size:0.95rem;font-weight:700;}
 .pbadges{display:flex;gap:4px;align-items:center;flex-shrink:0;}
+.pbadges .chip{display:flex;align-items:center;justify-content:center;}
 .team-total{text-align:center;font-size:0.72rem;color:var(--muted);margin-top:8px;padding-top:6px;border-top:1px solid var(--border);}
 .vs-txt{text-align:center;font-size:1.3rem;font-weight:900;color:var(--accent);text-shadow:0 0 16px rgba(245,197,24,0.4);}
 .repeat-warn{font-size:0.72rem;color:#ffa94d;margin-left:4px;}
@@ -222,9 +223,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);min-height
   .ptable td:nth-child(1){flex-shrink:0;}
   .ptable td:nth-child(2){display:none;}
   .ptable td:nth-child(3){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.92rem;}
+  .ptable td:nth-child(4){display:flex;align-items:center;}
   .ptable td:nth-child(4) .chip{font-size:0.72rem;padding:3px 7px;}
+  .ptable td:nth-child(5){display:flex;align-items:center;}
   .ptable td:nth-child(5) .chip{font-size:0.72rem;padding:3px 7px;}
-  .ptable td:nth-child(6){flex-shrink:0;}
+  .ptable td:nth-child(6){flex-shrink:0;display:flex;align-items:center;}
   .ptable td:last-child{flex-shrink:0;}
   .btn-danger{padding:5px 9px;font-size:0.74rem;}
   .btn-arrive{padding:4px 8px;font-size:0.72rem;}
