@@ -44,7 +44,12 @@ export default function Page() {
   const [loginId, setLoginId] = useState('')
   const [loginPw, setLoginPw] = useState('')
   const [loginErr, setLoginErr] = useState('')
-  const [doneGames, setDoneGames] = useState<Set<number>>(new Set())
+  const [doneGames, setDoneGames] = useState<Set<number>>(() => {
+    if (typeof window === 'undefined') return new Set()
+    const date = new Date().toISOString().split('T')[0]
+    const saved = localStorage.getItem(`baejjang_done_${date}`)
+    return saved ? new Set<number>(JSON.parse(saved)) : new Set<number>()
+  })
 
   // ── Admin session ──────────────────────────────────────
   useEffect(() => {
@@ -232,6 +237,8 @@ export default function Page() {
     setDoneGames(prev => {
       const next = new Set(prev)
       next.has(num) ? next.delete(num) : next.add(num)
+      const date = new Date().toISOString().split('T')[0]
+      localStorage.setItem(`baejjang_done_${date}`, JSON.stringify([...next]))
       return next
     })
   }
