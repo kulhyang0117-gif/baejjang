@@ -164,10 +164,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);min-height
 .mcard-body{display:grid;grid-template-columns:1fr 60px 1fr;align-items:center;gap:10px;padding:16px;}
 .team-box{background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
 .team-lbl{font-size:0.72rem;color:var(--muted);text-align:center;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;}
-.team-player{display:flex;align-items:center;justify-content:space-between;padding:5px 0;gap:8px;}
-.team-player-left{display:flex;align-items:center;gap:8px;}
+.team-player{display:flex;align-items:center;justify-content:space-between;padding:5px 0;gap:8px;flex-wrap:nowrap;}
+.team-player-left{display:flex;align-items:center;gap:8px;flex:1;min-width:0;}
 .pname{font-size:0.95rem;font-weight:700;}
-.pbadges{display:flex;gap:4px;}
+.pbadges{display:flex;gap:4px;align-items:center;flex-shrink:0;}
 .team-total{text-align:center;font-size:0.72rem;color:var(--muted);margin-top:8px;padding-top:6px;border-top:1px solid var(--border);}
 .vs-txt{text-align:center;font-size:1.3rem;font-weight:900;color:var(--accent);text-shadow:0 0 16px rgba(245,197,24,0.4);}
 .repeat-warn{font-size:0.72rem;color:#ffa94d;margin-left:4px;}
