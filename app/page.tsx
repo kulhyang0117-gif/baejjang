@@ -66,6 +66,21 @@ export default function Page() {
     return () => document.removeEventListener('paste', handle)
   }, [step, activeTab]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── Build MatchResult from DB rows ────────────────────
+  function buildResultFromDB(dbH: any[], allPlayers: Player[], rn: number): MatchResult | null {
+    const latestMatches = dbH.filter((h: any) => h.round_num === rn)
+    if (!latestMatches.length) return null
+    const matches = latestMatches.map((h: any, i: number) => {
+      const half = Math.floor(h.player_ids.length / 2)
+      const team1 = h.player_ids.slice(0, half).map((id: string) => allPlayers.find(p => p.id === id)).filter(Boolean) as Player[]
+      const team2 = h.player_ids.slice(half).map((id: string) => allPlayers.find(p => p.id === id)).filter(Boolean) as Player[]
+      return { number: i + 1, type: h.game_type, team1, team2, bal: 0, repeated: false }
+    }).filter((m: any) => m.team1.length && m.team2.length)
+    if (!matches.length) return null
+    const inMatch = new Set(matches.flatMap((m: any) => [...m.team1, ...m.team2].map((p: Player) => p.id)))
+    return { matches, remaining: allPlayers.filter(p => !inMatch.has(p.id)) }
+  }
+
   // ── Load today's session ──────────────────────────────
   async function loadSession() {
     const date = new Date().toISOString().split('T')[0]
@@ -73,13 +88,40 @@ export default function Page() {
     if (!sess) return
     setSession(sess)
     const { data: dbP } = await supabase.from('players').select('*').eq('session_id', sess.id).order('sort_order')
-    const { data: dbH } = await supabase.from('match_history').select('player_ids,round_num').eq('session_id', sess.id).order('created_at')
+    const { data: dbH } = await supabase.from('match_history').select('*').eq('session_id', sess.id).order('created_at')
     if (dbP?.length) { setPlayers(dbP); setStep(3) }
     if (dbH?.length) {
-      setMatchHistory(dbH.map((h: any) => h.player_ids))
-      setRoundNum(Math.max(...dbH.map((h: any) => h.round_num)))
+      setMatchHistory(dbH.map((h: any) => [...h.player_ids].sort()))
+      const rn = Math.max(...dbH.map((h: any) => h.round_num))
+      setRoundNum(rn)
+      if (dbP?.length) { const r = buildResultFromDB(dbH, dbP, rn); if (r) setResult(r) }
     }
   }
+
+  // ── Realtime sync ─────────────────────────────────────
+  useEffect(() => {
+    if (!session?.id) return
+    const sessId = session.id
+    const ch = supabase.channel(`baejjang-${sessId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'match_history', filter: `session_id=eq.${sessId}` }, async () => {
+        const [{ data: dbP }, { data: dbH }] = await Promise.all([
+          supabase.from('players').select('*').eq('session_id', sessId).order('sort_order'),
+          supabase.from('match_history').select('*').eq('session_id', sessId).order('created_at')
+        ])
+        if (dbP) setPlayers(dbP)
+        if (dbH?.length) {
+          setMatchHistory(dbH.map((h: any) => [...h.player_ids].sort()))
+          const rn = Math.max(...dbH.map((h: any) => h.round_num))
+          setRoundNum(rn); setStep(3)
+          if (dbP) { const r = buildResultFromDB(dbH, dbP, rn); if (r) setResult(r) }
+        }
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'players', filter: `session_id=eq.${sessId}` }, (payload: any) => {
+        setPlayers(prev => prev.map(p => p.id === payload.new.id ? { ...p, ...payload.new } : p))
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [session?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Go to step 2 ──────────────────────────────────────
   function goToStep2(parsed: Array<{ name: string; gender: Gender }>) {
@@ -138,7 +180,7 @@ export default function Page() {
     if (session?.id) {
       await supabase.from('match_history').insert(r.matches.map(m => ({
         session_id: session.id,
-        player_ids: [...m.team1, ...m.team2].map(p => p.id).sort(),
+        player_ids: [...m.team1.map(p => p.id), ...m.team2.map(p => p.id)],
         game_type: m.type, round_num: rn
       })))
       for (const m of r.matches)
@@ -493,25 +535,39 @@ export default function Page() {
                       <span className="mbal">{balLabel(m.bal)}</span>
                     </div>
                     <div className="mcard-body">
-                      {[m.team1, m.team2].map((team, ti) => (
-                        <div key={ti} className="team-box">
-                          <div className="team-lbl">팀 {ti+1}</div>
-                          {team.map(p => (
-                            <div key={p.id} className="team-player">
-                              <div className="team-player-left">
-                                <Avatar p={p} size={28} cls="av-sm-init" />
-                                <span className="pname">{p.name}</span>
-                              </div>
-                              <div className="pbadges">
-                                <span className={`chip chip-${p.gender==='male'?'m':'f'}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.gender==='male'?'♂':'♀'}</span>
-                                <span className={`chip chip-${p.skill.toLowerCase()}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.skill}조</span>
-                              </div>
+                      <div className="team-box">
+                        <div className="team-lbl">팀 1</div>
+                        {m.team1.map(p => (
+                          <div key={p.id} className="team-player">
+                            <div className="team-player-left">
+                              <Avatar p={p} size={28} cls="av-sm-init" />
+                              <span className="pname">{p.name}</span>
                             </div>
-                          ))}
-                          <div className="team-total">합계 {team.reduce((s,p)=>s+SV[p.skill],0)}점</div>
-                        </div>
-                      ))}
+                            <div className="pbadges">
+                              <span className={`chip chip-${p.gender==='male'?'m':'f'}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.gender==='male'?'♂':'♀'}</span>
+                              <span className={`chip chip-${p.skill.toLowerCase()}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.skill}조</span>
+                            </div>
+                          </div>
+                        ))}
+                        <div className="team-total">합계 {m.team1.reduce((s,p)=>s+SV[p.skill],0)}점</div>
+                      </div>
                       <div className="vs-txt">VS</div>
+                      <div className="team-box">
+                        <div className="team-lbl">팀 2</div>
+                        {m.team2.map(p => (
+                          <div key={p.id} className="team-player">
+                            <div className="team-player-left">
+                              <Avatar p={p} size={28} cls="av-sm-init" />
+                              <span className="pname">{p.name}</span>
+                            </div>
+                            <div className="pbadges">
+                              <span className={`chip chip-${p.gender==='male'?'m':'f'}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.gender==='male'?'♂':'♀'}</span>
+                              <span className={`chip chip-${p.skill.toLowerCase()}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.skill}조</span>
+                            </div>
+                          </div>
+                        ))}
+                        <div className="team-total">합계 {m.team2.reduce((s,p)=>s+SV[p.skill],0)}점</div>
+                      </div>
                     </div>
                   </div>
                 ))}
