@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BAEJJANG - 배드민턴 매칭</title>
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --card: #111827;
+      --card2: #1a2234;
+      --border: #1f2d44;
+      --accent: #f5c518;
+      --accent2: #ff8c00;
+      --male: #4dabf7;
+      --female: #f783ac;
+      --grade-a: #ffd700;
+      --grade-b: #c8c8c8;
+      --grade-c: #cd7f32;
+      --success: #51cf66;
+      --muted: #6b7a99;
+      --text: #e8edf5;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family:'Segoe UI',system-ui,sans-serif;
+      background:var(--bg); min-height:100vh; color:var(--text);
+      padding:20px 16px 80px;
+      -webkit-text-size-adjust:100%;
+      -webkit-overflow-scrolling:touch;
+    }
+
+    /* ===== HEADER ===== */
+    .header { text-align:center; padding:36px 20px 28px; margin-bottom:28px; }
+    .header-row { display:flex; align-items:center; justify-content:center; gap:18px; margin-bottom:10px; }
+    .shuttle { font-size:3.2rem; display:inline-block; filter:drop-shadow(0 0 12px rgba(245,197,24,0.5)); }
+    .shuttle.left  { animation:swingL 2.4s ease-in-out infinite; }
+    .shuttle.right { animation:swingR 2.4s ease-in-out infinite; }
+    @keyframes swingL { 0%,100%{transform:rotate(-25deg) scale(1)} 50%{transform:rotate(10deg) scale(1.08)} }
+    @keyframes swingR { 0%,100%{transform:rotate(25deg) scale(1)} 50%{transform:rotate(-10deg) scale(1.08)} }
+    .title-kor {
+      font-size:3.8rem; font-weight:900;
+      background:linear-gradient(135deg,#f5c518 0%,#ff8c00 60%,#ff4500 100%);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+      letter-spacing:6px; line-height:1;
+    }
+    .title-eng { font-size:0.9rem; letter-spacing:10px; color:var(--muted); text-transform:uppercase; margin-bottom:12px; }
+    .date-chip { display:inline-block; background:rgba(245,197,24,0.08); border:1px solid rgba(245,197,24,0.25); border-radius:24px; padding:6px 22px; font-size:0.82rem; color:var(--accent); }
+
+    /* ===== CARDS ===== */
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:24px; margin-bottom:22px; max-width:960px; margin-left:auto; margin-right:auto; }
+    .card-title { font-size:1rem; font-weight:700; color:var(--accent); margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; }
+
+    /* ===== BUTTONS ===== */
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:10px 22px; border:none; border-radius:10px; font-size:0.92rem; font-weight:600; cursor:pointer; transition:transform 0.15s,box-shadow 0.15s,opacity 0.15s; white-space:nowrap; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+    .btn:hover { transform:translateY(-2px); opacity:0.92; }
+    .btn:active { transform:translateY(0); }
+    .btn-gold  { background:linear-gradient(135deg,#f5c518,#ff8c00); color:#000; font-weight:800; }
+    .btn-gold:hover  { box-shadow:0 6px 24px rgba(245,197,24,0.35); }
+    .btn-green { background:linear-gradient(135deg,#51cf66,#087f23); color:#fff; }
+    .btn-green:hover { box-shadow:0 6px 24px rgba(81,207,102,0.3); }
+    .btn-blue  { background:linear-gradient(135deg,#339af0,#1864ab); color:#fff; }
+    .btn-blue:hover  { box-shadow:0 6px 24px rgba(51,154,240,0.3); }
+    .btn-ghost { background:rgba(255,255,255,0.06); border:1px solid var(--border); color:var(--text); }
+    .btn-danger { background:rgba(255,80,80,0.1); border:1px solid rgba(255,80,80,0.25); color:#ff6b6b; padding:6px 12px; font-size:0.78rem; border-radius:8px; }
+    .btn-sm { padding:7px 14px; font-size:0.82rem; }
+    .btn-icon { width:36px; height:36px; padding:0; border-radius:8px; font-size:1.1rem; }
+
+    /* ===== STEP 1 — REGISTER METHODS ===== */
+    .method-tabs { display:flex; gap:0; border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:20px; }
+    .method-tab { flex:1; padding:11px 8px; background:none; border:none; color:var(--muted); cursor:pointer; font-size:0.85rem; font-weight:600; transition:all 0.2s; text-align:center; -webkit-tap-highlight-color:transparent; }
+    .method-tab.active { background:rgba(245,197,24,0.12); color:var(--accent); border-bottom:2px solid var(--accent); }
+
+    /* Upload zone (photo OCR) */
+    .upload-zone { border:2px dashed rgba(245,197,24,0.35); border-radius:14px; padding:28px 20px; text-align:center; cursor:pointer; transition:border-color 0.2s,background 0.2s; margin-bottom:4px; }
+    .upload-zone:hover,.upload-zone.drag-over { border-color:var(--accent); background:rgba(245,197,24,0.05); }
+    .upload-icon { font-size:2.4rem; margin-bottom:8px; }
+    .upload-title { font-size:0.98rem; font-weight:700; color:var(--accent); margin-bottom:6px; }
+    .upload-sub { font-size:0.8rem; color:var(--muted); margin-bottom:4px; }
+    .upload-hint { font-size:0.78rem; color:rgba(245,197,24,0.65); background:rgba(245,197,24,0.07); border-radius:8px; padding:8px 14px; display:inline-block; margin-top:8px; line-height:1.7; }
+    .ocr-status-row { display:flex; align-items:center; gap:8px; font-size:0.85rem; color:var(--muted); }
+    .ocr-spin { font-size:1rem; animation:spin 1s linear infinite; display:inline-block; }
+    @keyframes spin { to{transform:rotate(360deg)} }
+    .ocr-notice { border-radius:10px; padding:10px 14px; font-size:0.84rem; margin-top:12px; line-height:1.5; }
+    .ocr-notice-success { background:rgba(81,207,102,0.1); border:1px solid rgba(81,207,102,0.3); color:#a9e34b; }
+    .ocr-notice-warning { background:rgba(255,165,0,0.1); border:1px solid rgba(255,165,0,0.3); color:#ffa94d; }
+    .ocr-notice-error   { background:rgba(255,80,80,0.1); border:1px solid rgba(255,80,80,0.25); color:#ff8787; }
+
+    /* Kakao guide box */
+    .kakao-guide { background:rgba(245,197,24,0.05); border:1px solid rgba(245,197,24,0.18); border-radius:12px; padding:16px; margin-bottom:14px; }
+    .guide-title { font-size:0.88rem; font-weight:700; color:var(--accent); margin-bottom:12px; }
+    .guide-steps { display:flex; flex-direction:column; gap:7px; margin-bottom:12px; }
+    .guide-step { display:flex; align-items:center; gap:10px; font-size:0.84rem; color:rgba(255,255,255,0.8); }
+    .step-num { width:22px; height:22px; border-radius:50%; background:rgba(245,197,24,0.2); border:1px solid rgba(245,197,24,0.4); color:var(--accent); font-size:0.72rem; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .guide-example { font-size:0.8rem; color:var(--muted); padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); line-height:1.6; }
+    .guide-ex-items { display:flex; gap:14px; flex-wrap:wrap; margin-top:4px; font-size:0.76rem; }
+    .col-m { color:var(--male); }
+    .col-f { color:var(--female); }
+    .method-panel { display:none; }
+    .method-panel.active { display:block; }
+
+    /* Screenshot zone */
+    .upload-zone {
+      border:2px dashed rgba(245,197,24,0.35); border-radius:14px;
+      padding:28px 20px; text-align:center; cursor:pointer;
+      transition:border-color 0.2s, background 0.2s; margin-bottom:14px;
+    }
+    .upload-zone:hover { border-color:var(--accent); background:rgba(245,197,24,0.04); }
+    .upload-zone.drag-over { border-color:var(--accent); background:rgba(245,197,24,0.09); }
+    .upload-icon { font-size:2.4rem; margin-bottom:8px; }
+    .upload-title { font-size:0.98rem; font-weight:700; color:var(--accent); margin-bottom:6px; }
+    .upload-sub { font-size:0.8rem; color:var(--muted); line-height:1.5; }
+    .upload-hint { font-size:0.76rem; color:rgba(245,197,24,0.65); background:rgba(245,197,24,0.07); border-radius:8px; padding:7px 14px; display:inline-block; margin-top:10px; line-height:1.6; }
+
+    .ocr-result-box { background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-top:14px; font-size:0.84rem; color:var(--muted); display:none; }
+    .ocr-result-box.visible { display:block; }
+    .ocr-raw { white-space:pre-wrap; word-break:break-all; max-height:160px; overflow-y:auto; font-size:0.76rem; color:rgba(255,255,255,0.4); border:1px solid var(--border); border-radius:8px; padding:8px; margin-top:8px; }
+
+    /* Text paste */
+    .text-paste-area {
+      width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--border);
+      border-radius:12px; padding:14px 16px; color:var(--text); font-size:0.9rem;
+      line-height:1.8; resize:vertical; outline:none; font-family:inherit;
+      transition:border-color 0.2s; min-height:160px;
+    }
+    .text-paste-area:focus { border-color:var(--accent); }
+    .text-paste-area::placeholder { color:var(--muted); }
+    .paste-hint { font-size:0.78rem; color:var(--muted); margin-bottom:10px; line-height:1.5; }
+    .paste-hint b { color:rgba(245,197,24,0.8); }
+
+    /* Or divider */
+    .or-divider { display:flex; align-items:center; gap:14px; margin:16px 0; color:var(--muted); font-size:0.8rem; }
+    .or-divider::before, .or-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+
+    /* Manual count */
+    .count-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    .count-label { color:var(--muted); font-size:0.95rem; }
+    .count-ctrl { display:flex; align-items:center; background:var(--card2); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    .count-ctrl button { width:40px; height:44px; background:none; border:none; color:var(--accent); font-size:1.3rem; cursor:pointer; transition:background 0.15s; }
+    .count-ctrl button:hover { background:rgba(245,197,24,0.08); }
+    .count-ctrl input { width:70px; height:44px; background:none; border:none; color:var(--text); font-size:1.3rem; font-weight:700; text-align:center; outline:none; }
+
+    /* ===== PROGRESS BAR ===== */
+    .prog-wrap { background:rgba(255,255,255,0.08); border-radius:4px; height:5px; margin-bottom:12px; overflow:hidden; }
+    .prog-bar { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:4px; transition:width 0.3s ease; }
+
+    /* ===== REGISTRATION FORM ===== */
+    .reg-grid { display:flex; flex-direction:column; gap:10px; }
+    .reg-row {
+      display:grid;
+      grid-template-columns: 24px 50px 1fr 148px 188px 34px;
+      gap:10px; align-items:center;
+      background:var(--card2); border:1px solid var(--border);
+      border-radius:12px; padding:12px 14px; transition:border-color 0.2s;
+    }
+    .reg-row:focus-within { border-color:rgba(245,197,24,0.4); }
+    .reg-num { font-size:0.8rem; color:var(--muted); font-weight:700; text-align:center; }
+
+    .photo-slot { width:44px; height:44px; border-radius:50%; cursor:pointer; overflow:hidden; position:relative; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+    .photo-slot img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+    .photo-slot-ph { width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.05); border:2px dashed var(--border); display:flex; align-items:center; justify-content:center; font-size:1.1rem; cursor:pointer; transition:border-color 0.2s, background 0.2s; }
+    .photo-slot-ph:hover { border-color:var(--accent); background:rgba(245,197,24,0.06); }
+
+    .reg-name { width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:8px; padding:9px 12px; color:var(--text); font-size:0.95rem; outline:none; transition:border-color 0.2s; }
+    .reg-name:focus { border-color:var(--accent); }
+
+    .gender-tog { display:flex; border-radius:8px; overflow:hidden; border:1px solid var(--border); }
+    .gender-tog button { flex:1; padding:8px 10px; background:none; border:none; color:var(--muted); cursor:pointer; font-size:0.88rem; font-weight:600; transition:background 0.15s,color 0.15s; -webkit-tap-highlight-color:transparent; }
+    .gender-tog button.on-m { background:rgba(77,171,247,0.18); color:var(--male); }
+    .gender-tog button.on-f { background:rgba(247,131,172,0.18); color:var(--female); }
+
+    .skill-tog { display:flex; gap:6px; }
+    .skill-tog button { flex:1; padding:8px 6px; background:none; border:1px solid var(--border); border-radius:8px; color:var(--muted); cursor:pointer; font-size:0.88rem; font-weight:700; transition:all 0.15s; -webkit-tap-highlight-color:transparent; }
+    .skill-tog button.on-a { background:rgba(255,215,0,0.14); border-color:var(--grade-a); color:var(--grade-a); }
+    .skill-tog button.on-b { background:rgba(200,200,200,0.1); border-color:var(--grade-b); color:var(--grade-b); }
+    .skill-tog button.on-c { background:rgba(205,127,50,0.14); border-color:var(--grade-c); color:var(--grade-c); }
+
+    /* ===== STATS ===== */
+    .stats-row { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:22px; }
+    .stat-box { background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:10px 20px; text-align:center; min-width:72px; }
+    .stat-val { font-size:1.6rem; font-weight:800; line-height:1.1; }
+    .stat-lbl { font-size:0.72rem; color:var(--muted); margin-top:2px; }
+
+    /* ===== PARTICIPANT TABLE ===== */
+    .ptable { width:100%; border-collapse:collapse; }
+    .ptable th { padding:10px 14px; text-align:left; font-size:0.75rem; color:var(--muted); text-transform:uppercase; border-bottom:1px solid var(--border); letter-spacing:0.5px; }
+    .ptable td { padding:9px 14px; border-bottom:1px solid rgba(255,255,255,0.03); vertical-align:middle; }
+    .ptable tr:last-child td { border-bottom:none; }
+    .ptable tr:hover td { background:rgba(255,255,255,0.02); }
+    .ptable tr.row-arrived td { background:rgba(81,207,102,0.05); }
+    .btn-arrive { padding:5px 12px; font-size:0.78rem; border-radius:8px; border:1px solid #444; background:transparent; color:#888; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+    .btn-arrive:hover { border-color:#69db7c; color:#69db7c; }
+    .btn-arrive.arrived { background:rgba(81,207,102,0.15); border-color:#69db7c; color:#69db7c; font-weight:700; }
+
+    /* Avatars */
+    .av      { width:36px; height:36px; border-radius:50%; object-fit:cover; border:2px solid var(--border); cursor:pointer; display:block; transition:border-color 0.2s,transform 0.15s; }
+    .av:hover { border-color:var(--accent); transform:scale(1.1); }
+    .av-init { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.85rem; font-weight:800; cursor:pointer; transition:transform 0.15s; }
+    .av-init:hover { transform:scale(1.1); }
+    .av-sm   { width:28px; height:28px; border-radius:50%; object-fit:cover; border:2px solid rgba(255,255,255,0.1); flex-shrink:0; }
+    .av-sm-init { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.72rem; font-weight:800; flex-shrink:0; }
+    .av-remain { width:24px; height:24px; border-radius:50%; object-fit:cover; border:2px solid rgba(255,255,255,0.1); flex-shrink:0; }
+    .av-remain-init { width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.65rem; font-weight:800; flex-shrink:0; }
+
+    .chip { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:20px; font-size:0.78rem; font-weight:600; }
+    .chip-m { background:rgba(77,171,247,0.12); border:1px solid rgba(77,171,247,0.3); color:var(--male); }
+    .chip-f { background:rgba(247,131,172,0.12); border:1px solid rgba(247,131,172,0.3); color:var(--female); }
+    .chip-a { background:rgba(255,215,0,0.12); border:1px solid rgba(255,215,0,0.3); color:var(--grade-a); }
+    .chip-b { background:rgba(200,200,200,0.1); border:1px solid rgba(200,200,200,0.25); color:var(--grade-b); }
+    .chip-c { background:rgba(205,127,50,0.12); border:1px solid rgba(205,127,50,0.3); color:var(--grade-c); }
+
+    .skill-cycle { cursor:pointer; transition:transform 0.15s; user-select:none; }
+    .skill-cycle:hover { transform:scale(1.12); }
+
+    .action-bar { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+
+    /* ===== ROUND BADGE ===== */
+    .round-badge { display:inline-flex; align-items:center; gap:8px; background:rgba(81,207,102,0.1); border:1px solid rgba(81,207,102,0.3); border-radius:20px; padding:4px 16px; font-size:0.82rem; color:var(--success); font-weight:700; margin-bottom:12px; }
+    .history-info { font-size:0.78rem; color:var(--muted); margin-bottom:16px; }
+
+    /* ===== MATCH CARDS ===== */
+    .match-list { display:flex; flex-direction:column; gap:14px; }
+    .mcard { background:var(--card2); border:1px solid var(--border); border-radius:14px; overflow:hidden; transition:transform 0.15s,box-shadow 0.15s; }
+    .mcard:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(0,0,0,0.3); }
+    .mcard-head { display:flex; align-items:center; justify-content:space-between; padding:11px 16px; background:rgba(255,255,255,0.03); border-bottom:1px solid var(--border); flex-wrap:wrap; gap:8px; }
+    .mgame-num { font-size:0.82rem; color:var(--muted); font-weight:700; }
+    .mtype { font-size:0.8rem; font-weight:800; padding:4px 14px; border-radius:20px; letter-spacing:0.5px; }
+    .mt-male   { background:rgba(77,171,247,0.18);  color:#74c0fc; }
+    .mt-female { background:rgba(247,131,172,0.18); color:#faa2c1; }
+    .mt-mixed  { background:rgba(180,100,255,0.18); color:#cc5de8; }
+    .mt-other  { background:rgba(255,165,0,0.18);   color:#ffa94d; }
+    .mbal { font-size:0.78rem; color:var(--muted); }
+    .mcard-body { display:grid; grid-template-columns:1fr 60px 1fr; align-items:center; gap:10px; padding:16px; }
+    .team-box { background:rgba(255,255,255,0.025); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+    .team-lbl { font-size:0.72rem; color:var(--muted); text-align:center; margin-bottom:8px; text-transform:uppercase; letter-spacing:1px; }
+    .team-player { display:flex; align-items:center; justify-content:space-between; padding:5px 0; gap:8px; }
+    .team-player-left { display:flex; align-items:center; gap:8px; }
+    .pname { font-size:0.95rem; font-weight:700; }
+    .pbadges { display:flex; gap:4px; }
+    .team-total { text-align:center; font-size:0.72rem; color:var(--muted); margin-top:8px; padding-top:6px; border-top:1px solid var(--border); }
+    .vs-txt { text-align:center; font-size:1.3rem; font-weight:900; color:var(--accent); text-shadow:0 0 16px rgba(245,197,24,0.4); }
+    .repeat-warn { font-size:0.72rem; color:#ffa94d; margin-left:4px; }
+
+    .remain-section { margin-top:20px; }
+    .remain-lbl { font-size:0.82rem; color:var(--muted); margin-bottom:10px; }
+    .remain-list { display:flex; flex-wrap:wrap; gap:8px; }
+    .remain-chip { display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:20px; padding:6px 14px; font-size:0.84rem; }
+
+    /* ===== MODAL ===== */
+    .modal-wrap { position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:999; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .modal-box { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:28px; width:100%; max-width:360px; }
+    .modal-title { font-weight:700; font-size:1rem; color:var(--accent); margin-bottom:20px; }
+    .modal-photo { display:flex; justify-content:center; margin-bottom:16px; }
+    .modal-av-wrap { width:72px; height:72px; border-radius:50%; cursor:pointer; overflow:hidden; }
+    .modal-av-ph { width:72px; height:72px; border-radius:50%; background:rgba(255,255,255,0.05); border:2px dashed var(--border); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:0.65rem; color:var(--muted); gap:2px; cursor:pointer; transition:border-color 0.2s; }
+    .modal-av-ph:hover { border-color:var(--accent); }
+    .modal-av-ph span:first-child { font-size:1.6rem; }
+    .modal-fields { display:flex; flex-direction:column; gap:12px; }
+    .modal-actions { display:flex; gap:10px; margin-top:20px; }
+
+    /* ===== OCR OVERLAY ===== */
+    .ocr-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .ocr-box { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:32px 28px; text-align:center; max-width:340px; width:100%; }
+    .ocr-icon { font-size:2.2rem; margin-bottom:14px; animation:pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    .ocr-status-txt { font-size:0.95rem; font-weight:700; margin-bottom:16px; color:var(--text); }
+    .ocr-hint { font-size:0.76rem; color:var(--muted); margin-top:14px; line-height:1.5; }
+
+    /* ===== UTILS ===== */
+    .hidden { display:none !important; }
+    .mt16 { margin-top:16px; }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { background:#fff; color:#000; padding:10px; }
+      .title-kor { -webkit-text-fill-color:#000; color:#000; background:none; font-size:2rem; }
+      .card { border:1px solid #ccc; background:#fff; }
+      .mcard { border:1px solid #ccc; background:#fff; break-inside:avoid; }
+      .team-box { border:1px solid #ccc; }
+      #step1-card,#step2-card,#participants-card,.action-bar { display:none !important; }
+    }
+
+    /* ===== RESPONSIVE — TABLET ===== */
+    @media (max-width:800px) {
+      .reg-row { grid-template-columns:24px 48px 1fr 134px 170px 32px; gap:8px; }
+    }
+
+    /* ===== RESPONSIVE — MOBILE ===== */
+    @media (max-width:600px) {
+      body { padding:10px 10px 90px; }
+      .header { padding:22px 10px 16px; margin-bottom:16px; }
+      .shuttle { font-size:2.4rem; }
+      .title-kor { font-size:2.2rem; letter-spacing:3px; }
+      .title-eng { font-size:0.68rem; letter-spacing:5px; }
+      .date-chip { font-size:0.76rem; padding:5px 16px; }
+      .card { padding:16px 13px; border-radius:14px; margin-bottom:14px; }
+      .card-title { font-size:0.92rem; margin-bottom:14px; padding-bottom:10px; }
+
+      .method-tab { font-size:0.78rem; padding:10px 6px; }
+      .upload-zone { padding:20px 12px; }
+      .upload-icon { font-size:1.9rem; }
+      .upload-title { font-size:0.9rem; }
+      .upload-sub { font-size:0.76rem; }
+      .upload-hint { font-size:0.72rem; padding:6px 10px; }
+
+      .or-divider { margin:12px 0; font-size:0.76rem; }
+      .count-row { gap:10px; }
+      .count-ctrl button { width:44px; height:48px; }
+      .count-ctrl input { width:60px; height:48px; font-size:1.2rem; }
+      .count-row .btn-gold { width:100%; margin-top:4px; padding:13px; }
+
+      /* Registration form */
+      .reg-row { grid-template-columns:48px 1fr 34px; grid-template-rows:auto auto auto; gap:8px; padding:10px; }
+      .reg-num { display:none; }
+      .reg-row .gender-tog { grid-column:1 / span 3; grid-row:2; }
+      .reg-row .skill-tog  { grid-column:1 / span 3; grid-row:3; }
+      .reg-row .btn-icon   { grid-row:1; grid-column:3; align-self:center; }
+      .gender-tog button { padding:10px 8px; font-size:0.9rem; }
+      .skill-tog button  { padding:10px 4px; font-size:0.9rem; }
+
+      /* Stats */
+      .stats-row { flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; gap:8px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+      .stats-row::-webkit-scrollbar { display:none; }
+      .stat-box { min-width:62px; padding:8px 10px; border-radius:10px; flex-shrink:0; }
+      .stat-val { font-size:1.3rem; }
+      .stat-lbl { font-size:0.68rem; }
+
+      /* Participant table → flex rows */
+      .ptable thead { display:none; }
+      .ptable, .ptable tbody { display:block; width:100%; }
+      .ptable tr { display:flex; align-items:center; gap:8px; padding:9px 2px; border-bottom:1px solid rgba(255,255,255,0.04); flex-wrap:nowrap; }
+      .ptable tr:last-child { border-bottom:none; }
+      .ptable td { display:block; padding:0; border:none; }
+      .ptable td:nth-child(1) { flex-shrink:0; }
+      .ptable td:nth-child(2) { display:none; }
+      .ptable td:nth-child(3) { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:0.92rem; }
+      .ptable td:nth-child(4) .chip { font-size:0.72rem; padding:3px 7px; }
+      .ptable td:nth-child(5) .chip { font-size:0.72rem; padding:3px 7px; }
+      .ptable td:nth-child(6) { flex-shrink:0; }
+      .ptable td:last-child { flex-shrink:0; }
+      .btn-danger { padding:5px 9px; font-size:0.74rem; }
+      .btn-arrive { padding:4px 8px; font-size:0.72rem; }
+
+      .action-bar { gap:8px; }
+      .action-bar .btn-ghost { font-size:0.8rem; padding:9px 12px; }
+      .action-bar .btn-gold  { width:100%; padding:14px; font-size:1rem; margin-top:4px; }
+      .action-bar .btn-blue  { width:100%; padding:13px; font-size:0.95rem; }
+
+      .round-badge { font-size:0.76rem; padding:4px 12px; }
+      .history-info { font-size:0.72rem; }
+
+      .mcard-body { grid-template-columns:1fr; gap:8px; padding:12px 10px; }
+      .vs-txt { padding:2px 0; font-size:1.1rem; }
+      .team-box { padding:10px 11px; }
+      .pname { font-size:0.88rem; }
+      .mcard-head { padding:9px 12px; }
+      .mgame-num { font-size:0.78rem; }
+      .mtype { font-size:0.74rem; padding:3px 10px; }
+
+      .remain-chip { font-size:0.78rem; padding:5px 10px; }
+
+      .modal-box { padding:22px 18px; }
+      .modal-av-ph, .modal-av-wrap { width:60px; height:60px; }
+    }
+
+    @media (max-width:360px) {
+      .title-kor { font-size:1.9rem; }
+      .header-row { gap:10px; }
+    }
+
+    ::-webkit-scrollbar { width:5px; }
+    ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+  </style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="header">
+  <div class="header-row">
+    <span class="shuttle left">🏸</span>
+    <h1 class="title-kor">배짱이</h1>
+    <span class="shuttle right">🏸</span>
+  </div>
+  <div class="title-eng">BAEJJANG — Badminton Matching Dashboard</div>
+  <div class="date-chip" id="today-date"></div>
+</header>
+
+<!-- ===== STEP 1 ===== -->
+<div class="card" id="step1-card">
+  <div class="card-title">📋 금일 참여 인원 등록</div>
+
+  <!-- Tab selection -->
+  <div class="method-tabs">
+    <button class="method-tab active" onclick="switchTab(0)">📸 사진 자동 등록</button>
+    <button class="method-tab" onclick="switchTab(1)">📋 텍스트 붙여넣기</button>
+    <button class="method-tab" onclick="switchTab(2)">✏️ 직접 입력</button>
+  </div>
+
+  <!-- Panel 0: Screenshot OCR (OCR.space API) -->
+  <div class="method-panel active" id="panel-0">
+    <div class="upload-zone" id="screenshot-zone"
+         onclick="document.getElementById('screenshot-input').click()"
+         ondragover="onDragOver(event)" ondrop="onDropScreen(event)">
+      <div class="upload-icon">📸</div>
+      <div class="upload-title">카카오톡 투표 현황 화면 캡처 업로드</div>
+      <div class="upload-sub">클릭하거나 파일을 드래그하세요 · 클립보드 사진은 Ctrl+V</div>
+      <div class="upload-hint">사진 속 텍스트를 자동 인식합니다</div>
+      <input type="file" id="screenshot-input" accept="image/*" hidden onchange="onScreenshotUpload(this)">
+    </div>
+    <!-- API Key 입력 -->
+    <div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <label style="font-size:0.78rem;color:#aaa;white-space:nowrap;">OCR API Key</label>
+      <input id="ocr-api-key" type="text" placeholder="helloworld (기본값, 한도 낮음)"
+        style="flex:1;min-width:0;background:#1e1e2e;border:1px solid #444;border-radius:8px;color:#eee;padding:5px 10px;font-size:0.8rem;"
+        oninput="saveOcrKey(this.value)">
+      <a href="https://ocr.space/ocrapi/freekey" target="_blank"
+        style="font-size:0.75rem;color:#748ffc;white-space:nowrap;">무료 키 발급 →</a>
+    </div>
+    <div style="font-size:0.72rem;color:#777;margin-top:4px;">
+      기본 키는 하루 사용량이 적습니다. 위 링크에서 이메일로 무료 키를 발급받으면 월 500회 사용 가능해요.
+    </div>
+    <!-- OCR progress -->
+    <div id="ocr-progress-wrap" class="hidden" style="margin-top:14px;">
+      <div class="ocr-status-row">
+        <span class="ocr-spin">⏳</span>
+        <span id="ocr-status-txt">인식 중...</span>
+      </div>
+      <div class="prog-wrap" style="margin:8px 0 0;"><div class="prog-bar" id="ocr-prog" style="width:5%;"></div></div>
+    </div>
+    <!-- OCR result notice -->
+    <div id="ocr-notice" class="ocr-notice hidden"></div>
+  </div>
+
+  <!-- Panel 1: Text paste -->
+  <div class="method-panel" id="panel-1">
+    <div class="kakao-guide">
+      <div class="guide-title">📱 카카오톡에서 복사하는 방법</div>
+      <div class="guide-steps">
+        <div class="guide-step"><span class="step-num">1</span>카카오 투표 현황 화면 열기</div>
+        <div class="guide-step"><span class="step-num">2</span>이름 목록 텍스트를 <b>길게 눌러서</b> 선택</div>
+        <div class="guide-step"><span class="step-num">3</span><b>전체 선택 → 복사</b></div>
+        <div class="guide-step"><span class="step-num">4</span>아래 입력창에 <b>붙여넣기</b> (Ctrl+V)</div>
+      </div>
+      <div class="guide-example">
+        자동 인식: 각 줄의 <b>첫 단어 = 이름</b>, 마지막 <b>남 / 여 = 성별</b><br>
+        <span class="guide-ex-items">
+          <span>영수 ○○ 96 <b class="col-m">남</b></span>
+          <span>철수 ○○ 98 <b class="col-m">남</b></span>
+          <span>홍길동 ○○ 95 <b class="col-m">남</b></span>
+        </span>
+      </div>
+    </div>
+    <textarea id="text-paste" class="text-paste-area"
+      placeholder="카카오톡 투표 현황 텍스트를 여기에 붙여넣으세요&#10;&#10;예시)&#10;영수 ○○ 96 남&#10;철수 ○○ 98 남&#10;홍길동 ○○ 95 남&#10;영희 ○○ 97 여"></textarea>
+    <div class="action-bar" style="margin-top:12px;">
+      <button class="btn btn-gold" onclick="parsePastedText()" style="flex:1;padding:14px;font-size:1rem;border-radius:12px;">✓ 명단 자동 등록</button>
+    </div>
+  </div>
+
+  <!-- Panel 2: Manual count -->
+  <div class="method-panel" id="panel-2">
+    <p class="paste-hint" style="margin-bottom:16px;">인원수를 설정하고 한 명씩 직접 이름·성별·급수를 입력합니다.</p>
+    <div class="count-row">
+      <span class="count-label">오늘 참여 인원수</span>
+      <div class="count-ctrl">
+        <button onclick="adj(-1)">−</button>
+        <input type="number" id="pcount" value="8" min="4" max="60">
+        <button onclick="adj(1)">+</button>
+      </div>
+      <span class="count-label" style="font-weight:700" id="count-preview">명</span>
+      <button class="btn btn-gold" onclick="initForm()">명단 작성 시작 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STEP 2: REGISTRATION FORM ===== -->
+<div class="card hidden" id="step2-card">
+  <div class="card-title">✏️ 참여자 정보 확인 및 급수 설정</div>
+  <div class="prog-wrap"><div class="prog-bar" id="prog" style="width:0%"></div></div>
+  <div class="reg-grid" id="reg-grid"></div>
+  <div class="action-bar mt16">
+    <button class="btn btn-ghost" onclick="goStep1()">← 처음으로</button>
+    <button class="btn btn-green" onclick="finishReg()" style="font-size:0.95rem;padding:12px 28px;">참여자 등록 완료 ✓</button>
+  </div>
+</div>
+
+<!-- ===== STEP 3: PARTICIPANTS + MATCH ===== -->
+<div id="step3-wrap" class="hidden">
+
+  <div class="card" id="participants-card">
+    <div class="card-title">👥 오늘의 참여자</div>
+    <div class="stats-row" id="stats-row"></div>
+    <table class="ptable">
+      <thead>
+        <tr>
+          <th style="width:44px"></th>
+          <th>#</th><th>이름</th><th>성별</th>
+          <th>급수 <span style="font-weight:400;font-size:0.68rem;color:var(--muted)">(클릭 변경)</span></th>
+          <th>도착</th>
+          <th>제외</th>
+        </tr>
+      </thead>
+      <tbody id="ptbody"></tbody>
+    </table>
+    <div class="action-bar">
+      <button class="btn btn-ghost btn-sm" onclick="goStep1()">↩ 처음부터</button>
+      <button class="btn btn-ghost btn-sm" onclick="addOneModal()">+ 선수 추가</button>
+      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('update-photo-input').click()">📷 사진 등록</button>
+      <input type="file" id="update-photo-input" multiple accept="image/*" hidden onchange="onUpdatePhotos(this)">
+      <button class="btn btn-gold" style="margin-left:auto;font-size:1rem;padding:12px 32px;" onclick="doMatch()">🏸 자동 매칭 시작</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="match-card">
+    <div class="card-title">⚡ 오늘의 매칭 결과</div>
+    <div id="match-out"></div>
+    <div class="action-bar">
+      <button class="btn btn-blue" onclick="nextRound()" style="font-size:0.95rem;padding:11px 24px;">▶ 다음 라운드</button>
+      <button class="btn btn-ghost btn-sm" onclick="resetHistory()">🔄 히스토리 초기화</button>
+      <button class="btn btn-ghost btn-sm" onclick="window.print()">🖨️ 출력</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== MODAL ===== -->
+<div id="modal-bg" class="modal-wrap hidden">
+  <div class="modal-box">
+    <div class="modal-title">+ 선수 추가</div>
+    <div class="modal-photo">
+      <div id="modal-av-wrap" class="modal-av-wrap" onclick="triggerModalPhoto()">
+        <div class="modal-av-ph" id="modal-av-ph"><span>📷</span><span>사진추가</span></div>
+      </div>
+    </div>
+    <div class="modal-fields">
+      <input type="text" id="modal-name" class="reg-name" placeholder="이름" style="width:100%">
+      <div class="gender-tog">
+        <button onclick="modalSetG('male')"   class="on-m" id="mg-m">♂ 남</button>
+        <button onclick="modalSetG('female')" id="mg-f">♀ 여</button>
+      </div>
+      <div class="skill-tog">
+        <button onclick="modalSetS('A')" id="ms-a">A조</button>
+        <button onclick="modalSetS('B')" class="on-b" id="ms-b">B조</button>
+        <button onclick="modalSetS('C')" id="ms-c">C조</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()" style="flex:1">취소</button>
+      <button class="btn btn-gold" onclick="confirmAddModal()" style="flex:1">추가</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+// =====================================================
+//  CONSTANTS & STATE
+// =====================================================
+const SV = { A:1, B:2, C:3 };
+const SL = { A:'A조', B:'B조', C:'C조' };
+// KakaoTalk section headers to ignore
+const IGNORE_WORDS = new Set(['일참','정참','늦참','불참','항목별','멤버별','이름순','투표순','투표','현황','후에','종료']);
+
+let formRows     = [];
+let players      = [];
+let uidSeq       = 1;
+let matchHistory = [];
+let roundNum     = 0;
+let modalGender  = 'male';
+let modalSkill   = 'B';
+let modalPhoto   = null;
+let activeTab    = 0;
+
+// =====================================================
+//  PHOTO STORE (localStorage)
+// =====================================================
+let photoStore = {};
+try { photoStore = JSON.parse(localStorage.getItem('baejjang_photos') || '{}'); } catch(e) {}
+
+// OCR API Key
+function getOcrKey() {
+  return localStorage.getItem('baejjang_ocrkey') || 'helloworld';
+}
+function saveOcrKey(val) {
+  const k = val.trim();
+  if (k) localStorage.setItem('baejjang_ocrkey', k);
+  else localStorage.removeItem('baejjang_ocrkey');
+}
+// 페이지 로드 시 저장된 키 복원
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('baejjang_ocrkey');
+  if (saved) document.getElementById('ocr-api-key').value = saved;
+});
+
+function setPhoto(nameKey, dataURL) {
+  const k = (nameKey||'').slice(0,2);
+  if (!k) return;
+  photoStore[k] = dataURL;
+  try { localStorage.setItem('baejjang_photos', JSON.stringify(photoStore)); } catch(e) {}
+}
+function getPhoto(name) { return photoStore[(name||'').slice(0,2)] || null; }
+
+function resizeImage(file, size=80) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const dim = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width-dim)/2, (img.height-dim)/2, dim, dim, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// =====================================================
+//  AVATAR HTML HELPERS
+// =====================================================
+function avatarHtml(player, size=36, cls='av', initCls='av-init') {
+  const photo = player.photo || getPhoto(player.name);
+  if (photo) return `<img src="${photo}" class="${cls}" alt="${escHtml(player.name)}" style="width:${size}px;height:${size}px;">`;
+  const bg  = player.gender==='male' ? 'rgba(77,171,247,0.2)' : 'rgba(247,131,172,0.2)';
+  const col = player.gender==='male' ? 'var(--male)' : 'var(--female)';
+  const fs  = Math.round(size*0.38);
+  return `<div class="${initCls}" style="background:${bg};border:2px solid ${col};color:${col};width:${size}px;height:${size}px;font-size:${fs}px;">${escHtml(player.name.slice(0,1))}</div>`;
+}
+
+// =====================================================
+//  INIT
+// =====================================================
+document.addEventListener('DOMContentLoaded', () => {
+  const d = new Date();
+  document.getElementById('today-date').textContent =
+    d.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  document.getElementById('pcount').addEventListener('input', updateCountPreview);
+  updateCountPreview();
+});
+
+function updateCountPreview() {
+  const v = parseInt(document.getElementById('pcount').value)||0;
+  document.getElementById('count-preview').textContent = `명  (예상 ${Math.floor(v/4)}게임)`;
+}
+function adj(d) {
+  const el = document.getElementById('pcount');
+  el.value = Math.max(4, Math.min(60,(parseInt(el.value)||8)+d));
+  updateCountPreview();
+}
+
+// =====================================================
+//  TABS (3 tabs: 사진 | 텍스트 | 직접입력)
+// =====================================================
+function switchTab(n) {
+  activeTab = n;
+  document.querySelectorAll('.method-tab').forEach((t,i) => t.classList.toggle('active', i===n));
+  document.querySelectorAll('.method-panel').forEach((p,i) => p.classList.toggle('active', i===n));
+}
+
+// =====================================================
+//  OCR — OCR.space API (무료, 한국어 지원)
+// =====================================================
+function onDragOver(e) {
+  e.preventDefault();
+  document.getElementById('screenshot-zone').classList.add('drag-over');
+}
+function onDropScreen(e) {
+  e.preventDefault();
+  document.getElementById('screenshot-zone').classList.remove('drag-over');
+  const file = Array.from(e.dataTransfer.files).find(f => f.type.startsWith('image/'));
+  if (file) runOCR(file);
+}
+function onScreenshotUpload(input) {
+  const file = input.files[0];
+  if (file) runOCR(file);
+  input.value = '';
+}
+
+// 클립보드 이미지 붙여넣기 (Ctrl+V)
+document.addEventListener('paste', e => {
+  if (activeTab !== 0) return;
+  const item = Array.from(e.clipboardData.items).find(i => i.type.startsWith('image/'));
+  if (item) { e.preventDefault(); runOCR(item.getAsFile()); }
+});
+
+async function resizeForOCR(file, maxW=900) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width);
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        c.toBlob(resolve, 'image/jpeg', 0.75);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function runOCR(imageFile) {
+  setOcrUI(true, '이미지 분석 중...', 10);
+  hideOcrNotice();
+
+  // ── 1. 브라우저 내장 TextDetector (안드로이드 크롬 — API 키 불필요) ──
+  if ('TextDetector' in window) {
+    try {
+      setOcrUI(true, '텍스트 인식 중 (로컬)...', 40);
+      const detector = new TextDetector();
+      const objUrl = URL.createObjectURL(imageFile);
+      const img = Object.assign(new Image(), { src: objUrl });
+      await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; });
+      const hits = await detector.detect(img);
+      URL.revokeObjectURL(objUrl);
+      if (hits.length > 0) {
+        const rawText = hits.map(h => h.rawValue).join('\n');
+        console.log('TextDetector raw:', rawText);
+        const participants = parseParticipantText(rawText);
+        setOcrUI(false);
+        if (participants.length > 0) {
+          showOcrNotice('success', `✅ ${participants.length}명 자동 인식 완료!`);
+          setTimeout(() => goToStep2(participants), 900);
+          return;
+        }
+        // 텍스트는 잡았지만 파싱 실패 → 텍스트 탭으로
+        switchTab(1);
+        document.getElementById('text-paste').value = rawText;
+        showOcrNotice('warning', '이름/성별 추출 실패. 텍스트를 "텍스트 붙여넣기" 탭에 채웠습니다. 직접 확인 후 등록하세요.');
+        return;
+      }
+    } catch (e) {
+      console.log('TextDetector 실패, OCR.space 시도:', e.message);
+    }
+  }
+
+  // ── 2. OCR.space API (API 키 필요) ──────────────────────────────────
+  try {
+    const blob = await resizeForOCR(imageFile);
+    setOcrUI(true, '서버에 전송 중...', 30);
+
+    const base64 = await new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = e => resolve(e.target.result);
+      reader.readAsDataURL(blob);
+    });
+
+    const fd = new FormData();
+    fd.append('base64Image', base64);
+    fd.append('language', 'kor');
+    fd.append('apikey', getOcrKey());
+    fd.append('scale', 'true');
+    fd.append('OCREngine', '2');
+    fd.append('isOverlayRequired', 'false');
+
+    const resp = await fetch('https://api.ocr.space/parse/image', { method: 'POST', body: fd });
+    setOcrUI(true, '텍스트 인식 중...', 70);
+
+    if (!resp.ok) {
+      if (resp.status === 429) {
+        setOcrUI(false);
+        showOcrNotice('error', '⚠️ API 한도 초과 (HTTP 429). 아래 "무료 키 발급" 링크에서 이메일로 본인 키를 받아 입력하면 월 500회 무료로 이용할 수 있어요.');
+        return;
+      }
+      throw new Error(`HTTP ${resp.status}`);
+    }
+
+    const json = await resp.json();
+    console.log('OCR.space raw:', JSON.stringify(json).slice(0, 800));
+
+    const rawText = json.ParsedResults?.[0]?.ParsedText || '';
+    setOcrUI(false);
+
+    if (json.IsErroredOnProcessing && !rawText.trim()) {
+      throw new Error(json.ErrorMessage?.join(', ') || 'OCR 서버 오류');
+    }
+
+    if (!rawText.trim()) {
+      showOcrNotice('warning', '텍스트를 인식하지 못했습니다. 텍스트 붙여넣기 탭을 이용해주세요.');
+      return;
+    }
+
+    const participants = parseParticipantText(rawText);
+    if (participants.length > 0) {
+      showOcrNotice('success', `✅ ${participants.length}명 자동 인식 완료!`);
+      setTimeout(() => goToStep2(participants), 900);
+    } else {
+      switchTab(1);
+      document.getElementById('text-paste').value = rawText;
+      showOcrNotice('warning', '이름/성별 추출 실패. OCR 텍스트를 "텍스트 붙여넣기" 탭에 채웠습니다.');
+    }
+
+  } catch (err) {
+    setOcrUI(false);
+    console.error('OCR error:', err);
+    showOcrNotice('error', `인식 실패: ${err.message} — "텍스트 붙여넣기" 탭을 이용해주세요.`);
+  }
+}
+
+function setOcrUI(show, msg='', pct=0) {
+  document.getElementById('ocr-progress-wrap').classList.toggle('hidden', !show);
+  if (show) {
+    document.getElementById('ocr-status-txt').textContent = msg;
+    document.getElementById('ocr-prog').style.width = pct + '%';
+  }
+}
+function showOcrNotice(type, msg) {
+  const el = document.getElementById('ocr-notice');
+  el.className = `ocr-notice ocr-notice-${type}`;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+function hideOcrNotice() {
+  document.getElementById('ocr-notice').classList.add('hidden');
+}
+
+// =====================================================
+//  PARTICIPANT TEXT PARSER (core logic)
+// =====================================================
+function parseParticipantText(rawText) {
+  const participants = [];
+  const seen = new Set();
+
+  // ── 1. 텍스트 정규화 ──────────────────────────────
+  let text = rawText
+    .replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+    .replace(/[\/｜|∣]/g, ' ')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[^가-힣\d\s\na-zA-Z]/g, ' ')   // OCR 오인 특수문자 제거
+    .replace(/[ \t]+/g, ' ');
+
+  // ── 2. 전략 A: 카카오 형식 (이름 지역 2자리연도 남/여) ──
+  // 한 줄에 여러 명이 있어도(두 열 OCR) 모두 찾음 — 글로벌 플래그
+  // 예) "영수 ○○ 96 남 철수 ○○ 80 남" → 영수, 철수 둘 다 추출
+  const rKakao = /([가-힣]{2,4})\s+[가-힣]{1,4}\s*\d{2}\s*(남|여)/g;
+  let m;
+  while ((m = rKakao.exec(text)) !== null) {
+    addP(m[1], m[2]);
+  }
+
+  // ── 3. 전략 B: 줄 단위 — 형식 엄격 적용 ──────────────────────────
+  // 반드시 [이름] ... [숫자2자리] ... [남/여] 순서여야 인식
+  // → 연도 숫자 없이 남/여만 있는 줄(UI 텍스트 등)은 무시
+  for (const rawLine of text.split('\n')) {
+    const tokens = rawLine.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length < 3) continue;
+
+    const t = tokens[0];
+    if (!/^[가-힣]{2,4}$/.test(t) || IGNORE_WORDS.has(t) || seen.has(t)) continue;
+
+    let yearSeen = false;
+    for (let j = 1; j < tokens.length; j++) {
+      if (/^\d{2,4}$/.test(tokens[j])) { yearSeen = true; continue; }
+      if (yearSeen && (tokens[j] === '남' || tokens[j] === '여')) {
+        addP(t, tokens[j]); break;
+      }
+    }
+  }
+
+  // ── 4. 전략 C: 느슨한 글로벌 패턴 — A·B에서 못 잡은 것 보완 ─
+  // OCR 오류로 지역·연도가 뭉개져도 이름+남/여 패턴이면 인식
+  if (participants.length < 4) {
+    const rLoose = /([가-힣]{2,4})\s+(?:[가-힣\d ]{1,24}?)\s*(남|여)(?=[\s\n]|$)/g;
+    while ((m = rLoose.exec(text)) !== null) {
+      addP(m[1], m[2]);
+    }
+  }
+
+  function addP(name, gChar) {
+    if (!name || IGNORE_WORDS.has(name) || seen.has(name)) return;
+    seen.add(name);
+    participants.push({
+      name, skill: 'B',
+      gender: gChar === '남' ? 'male' : 'female',
+      photo: getPhoto(name) || null
+    });
+  }
+
+  return participants;
+}
+
+// =====================================================
+//  METHOD 1: TEXT PASTE
+// =====================================================
+function parsePastedText() {
+  const text = document.getElementById('text-paste').value.trim();
+  if (!text) { alert('텍스트를 붙여넣어 주세요.'); return; }
+
+  const participants = parseParticipantText(text);
+
+  if (participants.length === 0) {
+    alert('인식된 참여자가 없습니다.\n\n각 줄에 "이름 (기타) 남" 또는 "이름 (기타) 여" 형식으로 입력해주세요.\n예) 영수 ○○ 96 남');
+    return;
+  }
+
+  goToStep2(participants);
+}
+
+// =====================================================
+//  METHOD 2: MANUAL COUNT
+// =====================================================
+function initForm() {
+  const n = parseInt(document.getElementById('pcount').value);
+  if (!n || n < 4) { alert('최소 4명 이상 입력해주세요.'); return; }
+  const rows = Array.from({length:n}, () => ({name:'', gender:'male', skill:'B', photo:null}));
+  goToStep2(rows);
+}
+
+// =====================================================
+//  SHARED: GO TO STEP 2
+// =====================================================
+function goToStep2(rows) {
+  formRows = rows;
+  renderForm();
+  document.getElementById('step1-card').classList.add('hidden');
+  document.getElementById('step2-card').classList.remove('hidden');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// =====================================================
+//  REGISTRATION FORM (Step 2)
+// =====================================================
+function renderForm() {
+  const grid = document.getElementById('reg-grid');
+  grid.innerHTML = '';
+  formRows.forEach((r, i) => {
+    const div = document.createElement('div');
+    div.className = 'reg-row';
+    const photoSrc = r.photo || getPhoto(r.name);
+    const photoEl = photoSrc
+      ? `<img src="${photoSrc}" class="photo-slot av" onclick="triggerRowPhoto(${i})" title="사진 변경" style="width:44px;height:44px;">`
+      : `<div class="photo-slot-ph" onclick="triggerRowPhoto(${i})" title="사진 추가">📷</div>`;
+    div.innerHTML = `
+      <span class="reg-num">${i+1}</span>
+      ${photoEl}
+      <input type="text" class="reg-name" placeholder="이름" value="${escHtml(r.name)}"
+        oninput="formRows[${i}].name=this.value;updateProg()"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();focusRow(${i+1})}">
+      <div class="gender-tog">
+        <button onclick="fSetG(${i},'male')"   class="${r.gender==='male'?'on-m':''}">♂ 남</button>
+        <button onclick="fSetG(${i},'female')" class="${r.gender==='female'?'on-f':''}">♀ 여</button>
+      </div>
+      <div class="skill-tog">
+        <button onclick="fSetS(${i},'A')" class="${r.skill==='A'?'on-a':''}">A조</button>
+        <button onclick="fSetS(${i},'B')" class="${r.skill==='B'?'on-b':''}">B조</button>
+        <button onclick="fSetS(${i},'C')" class="${r.skill==='C'?'on-c':''}">C조</button>
+      </div>
+      <button class="btn btn-icon btn-danger" onclick="removeFormRow(${i})" title="제거">✕</button>
+    `;
+    grid.appendChild(div);
+  });
+  updateProg();
+}
+
+function triggerRowPhoto(i) {
+  const inp = document.createElement('input');
+  inp.type='file'; inp.accept='image/*';
+  inp.onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    const dataURL = await resizeImage(file, 80);
+    formRows[i].photo = dataURL;
+    setPhoto(formRows[i].name, dataURL);
+    renderForm();
+  };
+  inp.click();
+}
+
+function fSetG(i,g) { formRows[i].gender=g; renderForm(); }
+function fSetS(i,s) { formRows[i].skill=s; renderForm(); }
+function removeFormRow(i) { formRows.splice(i,1); renderForm(); }
+function focusRow(i) { const rows=document.querySelectorAll('.reg-row'); if(i<rows.length) rows[i].querySelector('.reg-name').focus(); }
+function updateProg() {
+  const filled=formRows.filter(r=>r.name.trim()).length;
+  document.getElementById('prog').style.width=(formRows.length?(filled/formRows.length)*100:0)+'%';
+}
+function goStep1() {
+  document.getElementById('step2-card').classList.add('hidden');
+  document.getElementById('step3-wrap').classList.add('hidden');
+  document.getElementById('step1-card').classList.remove('hidden');
+  matchHistory=[]; roundNum=0;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// =====================================================
+//  STEP 2 → 3
+// =====================================================
+function finishReg() {
+  const unnamed=formRows.filter(r=>!r.name.trim()).length;
+  if (unnamed>0 && !confirm(`${unnamed}명의 이름이 비어 있습니다. 계속할까요?`)) return;
+  players = formRows.map((r,i) => ({
+    id:uidSeq++,
+    name: r.name.trim()||`선수${i+1}`,
+    gender: r.gender,
+    skill: r.skill,
+    photo: r.photo || getPhoto(r.name.trim()) || null,
+    gamesPlayed: 0,
+    arrived: false
+  }));
+  matchHistory=[]; roundNum=0;
+  document.getElementById('step2-card').classList.add('hidden');
+  document.getElementById('step3-wrap').classList.remove('hidden');
+  document.getElementById('match-card').classList.add('hidden');
+  renderPlayers();
+}
+
+// =====================================================
+//  PARTICIPANT LIST (Step 3)
+// =====================================================
+function renderPlayers() {
+  const males  =players.filter(p=>p.gender==='male').length;
+  const females=players.filter(p=>p.gender==='female').length;
+  const ca=players.filter(p=>p.skill==='A').length;
+  const cb=players.filter(p=>p.skill==='B').length;
+  const cc=players.filter(p=>p.skill==='C').length;
+  const arrivedCount = players.filter(p=>p.arrived).length;
+  document.getElementById('stats-row').innerHTML =
+    statBox(players.length,'총 참여자','var(--accent)')+
+    statBox(males,'남자','var(--male)')+
+    statBox(females,'여자','var(--female)')+
+    statBox(ca,'A조','var(--grade-a)')+
+    statBox(cb,'B조','var(--grade-b)')+
+    statBox(cc,'C조','var(--grade-c)')+
+    statBox(arrivedCount,'도착','#69db7c')+
+    statBox(Math.floor(arrivedCount>=4?arrivedCount:players.length/4),'예상게임','var(--success)');
+
+  const tbody=document.getElementById('ptbody');
+  tbody.innerHTML='';
+  players.forEach((p,i) => {
+    const tr=document.createElement('tr');
+    if(p.arrived) tr.classList.add('row-arrived');
+    tr.innerHTML=`
+      <td>
+        <div onclick="changePlayerPhoto(${p.id})" title="클릭: 사진 변경" style="cursor:pointer;">
+          ${avatarHtml(p,36,'av','av-init')}
+        </div>
+      </td>
+      <td style="color:var(--muted);font-weight:600">${i+1}</td>
+      <td style="font-weight:700">${escHtml(p.name)}</td>
+      <td><span class="chip chip-${p.gender==='male'?'m':'f'}">${p.gender==='male'?'♂ 남':'♀ 여'}</span></td>
+      <td>
+        <span class="chip chip-${p.skill.toLowerCase()} skill-cycle"
+          onclick="cycleSkill(${p.id})" title="클릭: A→B→C 변경">
+          ${SL[p.skill]} ▸
+        </span>
+      </td>
+      <td>
+        <button class="btn-arrive${p.arrived?' arrived':''}" onclick="toggleArrived(${p.id})">
+          ${p.arrived?'✓ 도착':'도착'}
+        </button>
+      </td>
+      <td><button class="btn btn-danger" onclick="kickPlayer(${p.id})">제외</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function statBox(val,lbl,color) {
+  return `<div class="stat-box"><div class="stat-val" style="color:${color}">${val}</div><div class="stat-lbl">${lbl}</div></div>`;
+}
+function kickPlayer(id) {
+  players=players.filter(p=>p.id!==id);
+  renderPlayers();
+  document.getElementById('match-card').classList.add('hidden');
+}
+function cycleSkill(id) {
+  const p=players.find(x=>x.id===id); if(!p) return;
+  p.skill=p.skill==='A'?'B':p.skill==='B'?'C':'A';
+  renderPlayers();
+}
+function toggleArrived(id) {
+  const p=players.find(x=>x.id===id); if(!p) return;
+  p.arrived=!p.arrived;
+  renderPlayers();
+}
+function changePlayerPhoto(id) {
+  const p=players.find(x=>x.id===id); if(!p) return;
+  const inp=document.createElement('input');
+  inp.type='file'; inp.accept='image/*';
+  inp.onchange=async e=>{
+    const file=e.target.files[0]; if(!file) return;
+    const dataURL=await resizeImage(file,80);
+    p.photo=dataURL;
+    setPhoto(p.name,dataURL);
+    renderPlayers();
+    if(!document.getElementById('match-card').classList.contains('hidden')) doMatch(false);
+  };
+  inp.click();
+}
+
+// 사진 업데이트: 선수 목록에서 이름(앞2자) 매칭으로 사진 덮어쓰기
+async function onUpdatePhotos(input) {
+  const files=Array.from(input.files);
+  for (const file of files) {
+    const dataURL=await resizeImage(file,80);
+    // 파일명 첫 2자로 선수 매칭 (보조 기능)
+    const baseName=file.name.replace(/\.[^.]+$/,'').slice(0,2);
+    setPhoto(baseName, dataURL);
+    const p=players.find(x=>x.name.slice(0,2)===baseName);
+    if(p) p.photo=dataURL;
+  }
+  renderPlayers();
+  if(!document.getElementById('match-card').classList.contains('hidden')) doMatch(false);
+  input.value='';
+}
+
+// =====================================================
+//  MODAL: ADD PLAYER
+// =====================================================
+function addOneModal() {
+  modalGender='male'; modalSkill='B'; modalPhoto=null;
+  document.getElementById('modal-name').value='';
+  document.getElementById('modal-av-wrap').innerHTML=
+    `<div class="modal-av-ph" id="modal-av-ph"><span>📷</span><span>사진추가</span></div>`;
+  document.getElementById('modal-av-wrap').onclick=triggerModalPhoto;
+  modalSetG('male'); modalSetS('B');
+  document.getElementById('modal-bg').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('modal-name').focus(),50);
+}
+function closeModal() { document.getElementById('modal-bg').classList.add('hidden'); }
+function triggerModalPhoto() {
+  const inp=document.createElement('input');
+  inp.type='file'; inp.accept='image/*';
+  inp.onchange=async e=>{
+    const file=e.target.files[0]; if(!file) return;
+    const dataURL=await resizeImage(file,80);
+    modalPhoto=dataURL;
+    const wrap=document.getElementById('modal-av-wrap');
+    wrap.innerHTML=`<img src="${dataURL}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onclick="triggerModalPhoto()">`;
+    wrap.onclick=triggerModalPhoto;
+  };
+  inp.click();
+}
+function modalSetG(g) {
+  modalGender=g;
+  document.getElementById('mg-m').className=g==='male'?'on-m':'';
+  document.getElementById('mg-f').className=g==='female'?'on-f':'';
+}
+function modalSetS(s) {
+  modalSkill=s;
+  document.getElementById('ms-a').className=s==='A'?'on-a':'';
+  document.getElementById('ms-b').className=s==='B'?'on-b':'';
+  document.getElementById('ms-c').className=s==='C'?'on-c':'';
+}
+function confirmAddModal() {
+  const name=document.getElementById('modal-name').value.trim();
+  if(!name){ alert('이름을 입력해주세요.'); return; }
+  players.push({id:uidSeq++,name,gender:modalGender,skill:modalSkill,photo:modalPhoto||getPhoto(name)||null});
+  closeModal(); renderPlayers();
+  document.getElementById('match-card').classList.add('hidden');
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
+// =====================================================
+//  MATCHING ALGORITHM
+// =====================================================
+function applyMatchResult(result) {
+  result.matches.forEach(m=>{
+    const ids=[...m.team1,...m.team2].map(p=>p.id).sort((a,b)=>a-b);
+    matchHistory.push(ids);
+    // 참여 횟수 누적
+    [...m.team1,...m.team2].forEach(mp=>{
+      const pl=players.find(p=>p.id===mp.id);
+      if(pl) pl.gamesPlayed=(pl.gamesPlayed||0)+1;
+    });
+  });
+}
+function getMatchPool() {
+  const arrived=players.filter(p=>p.arrived);
+  return arrived.length>=4 ? arrived : [...players];
+}
+function doMatch(resetRound=true) {
+  const pool=getMatchPool();
+  if(pool.length<4){ alert('최소 4명이 필요합니다.\n도착 체크한 선수가 4명 미만입니다.'); return; }
+  if(resetRound) roundNum++;
+  const result=autoMatch(pool);
+  applyMatchResult(result);
+  renderMatches(result);
+  document.getElementById('match-card').classList.remove('hidden');
+  document.getElementById('match-card').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function nextRound() {
+  const pool=getMatchPool();
+  if(pool.length<4){ alert('최소 4명이 필요합니다.'); return; }
+  roundNum++;
+  const result=autoMatch(pool);
+  applyMatchResult(result);
+  renderMatches(result);
+  document.getElementById('match-card').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function resetHistory() {
+  if(!confirm('히스토리를 초기화하면 동일 조합 방지 및 참여 횟수가 리셋됩니다. 계속할까요?')) return;
+  matchHistory=[]; roundNum=0;
+  players.forEach(p=>p.gamesPlayed=0);
+  document.getElementById('match-card').classList.add('hidden');
+}
+
+function autoMatch(pool) {
+  const unmatched=[...pool], matches=[];
+  let num=1;
+  while(unmatched.length>=4){
+    const males  =unmatched.filter(p=>p.gender==='male');
+    const females=unmatched.filter(p=>p.gender==='female');
+    const possible=[];
+    if(males.length>=4)                     possible.push('남자복식');
+    if(males.length>=2&&females.length>=2)  possible.push('혼합복식');
+    if(females.length>=4)                   possible.push('여자복식');
+    if(males.length>=3&&females.length>=1)  possible.push('3남1여');
+    if(males.length>=1&&females.length>=3)  possible.push('1남3여');
+    if(!possible.length) break;
+    const type=possible[Math.floor(Math.random()*possible.length)];
+    let sel=null;
+    if(type==='남자복식') sel=best4(males);
+    else if(type==='혼합복식') sel=bestMixed(males,females);
+    else if(type==='여자복식') sel=best4(females);
+    else if(type==='3남1여') sel=bestNmF(males,3,females,1);
+    else if(type==='1남3여') sel=bestNmF(females,3,males,1);
+    if(!sel||sel.length!==4) break;
+    const teams=splitTeams(sel);
+    const bal=teamBal(teams[0],teams[1]);
+    const wasRepeated=checkRepeat(sel);
+    matches.push({number:num++,type,team1:teams[0],team2:teams[1],bal,repeated:wasRepeated});
+    sel.forEach(p=>{ const i=unmatched.findIndex(u=>u.id===p.id); if(i!==-1) unmatched.splice(i,1); });
+  }
+  return {matches, remaining:unmatched};
+}
+
+function checkRepeat(group) {
+  const ids=group.map(p=>p.id).sort((a,b)=>a-b);
+  return matchHistory.some(h=>h.length===4&&h.every((id,i)=>id===ids[i]));
+}
+function groupScore(group) {
+  const sv=group.map(p=>SV[p.skill]);
+  const range=Math.max(...sv)-Math.min(...sv);
+  const ids=group.map(p=>p.id).sort((a,b)=>a-b);
+  const repeated=matchHistory.some(h=>h.length===4&&h.every((id,i)=>id===ids[i]));
+  // 참여 공평성: 많이 뛴 사람보다 적게 뛴 사람 우선 (playSum 낮을수록 좋음)
+  const playSum=group.reduce((s,p)=>s+(p.gamesPlayed||0),0);
+  return range*range*8 + bestSplit(sv) + (repeated?50:0) + playSum*15;
+}
+function best4(pool) {
+  if(pool.length===4) return [...pool];
+  let best=null,bs=Infinity;
+  const n=pool.length;
+  for(let a=0;a<n-3;a++) for(let b=a+1;b<n-2;b++) for(let c=b+1;c<n-1;c++) for(let d=c+1;d<n;d++){
+    const g=[pool[a],pool[b],pool[c],pool[d]], s=groupScore(g);
+    if(s<bs){bs=s;best=g;}
+  }
+  return best;
+}
+function bestMixed(males,females) {
+  let best=null,bs=Infinity;
+  for(let a=0;a<males.length-1;a++) for(let b=a+1;b<males.length;b++)
+    for(let c=0;c<females.length-1;c++) for(let d=c+1;d<females.length;d++){
+      const g=[males[a],males[b],females[c],females[d]],s=groupScore(g);
+      if(s<bs){bs=s;best=g;}
+    }
+  if(!best&&males.length>=2&&females.length>=2) best=[males[0],males[1],females[0],females[1]];
+  return best;
+}
+function bestNmF(poolA,nA,poolB,nB) {
+  const combA=combinations(poolA,nA),combB=combinations(poolB,nB);
+  let best=null,bs=Infinity;
+  for(const ca of combA) for(const cb of combB){
+    const g=[...ca,...cb],s=groupScore(g);
+    if(s<bs){bs=s;best=g;}
+  }
+  return best;
+}
+function combinations(arr,k) {
+  if(k===1) return arr.map(x=>[x]);
+  const res=[];
+  for(let i=0;i<=arr.length-k;i++){
+    const rest=combinations(arr.slice(i+1),k-1);
+    for(const r of rest) res.push([arr[i],...r]);
+  }
+  return res;
+}
+function bestSplit(sv) {
+  const [a,b,c,d]=sv;
+  return Math.min(Math.abs((a+b)-(c+d)),Math.abs((a+c)-(b+d)),Math.abs((a+d)-(b+c)));
+}
+function splitTeams(group) {
+  const sv=group.map(p=>SV[p.skill]);
+  const [s0,s1,s2,s3]=sv;
+  const opts=[
+    {diff:Math.abs((s0+s1)-(s2+s3)),t1:[group[0],group[1]],t2:[group[2],group[3]]},
+    {diff:Math.abs((s0+s2)-(s1+s3)),t1:[group[0],group[2]],t2:[group[1],group[3]]},
+    {diff:Math.abs((s0+s3)-(s1+s2)),t1:[group[0],group[3]],t2:[group[1],group[2]]}
+  ];
+  opts.sort((a,b)=>a.diff-b.diff);
+  return [opts[0].t1,opts[0].t2];
+}
+function teamBal(t1,t2) {
+  return Math.abs(t1.reduce((s,p)=>s+SV[p.skill],0)-t2.reduce((s,p)=>s+SV[p.skill],0));
+}
+
+// =====================================================
+//  RENDER MATCHES
+// =====================================================
+function renderMatches({matches,remaining}) {
+  const out=document.getElementById('match-out');
+  const typeClass={'남자복식':'mt-male','여자복식':'mt-female','혼합복식':'mt-mixed','3남1여':'mt-other','1남3여':'mt-other'};
+  const balLabel=b=>b===0?'⚖️ 완벽균형':b===1?'✅ 균형':'⚠️ 주의';
+  const typeCounts={'남자복식':0,'여자복식':0,'혼합복식':0,'기타':0};
+  matches.forEach(m=>{ typeCounts[m.type]!=null?typeCounts[m.type]++:typeCounts['기타']++; });
+
+  let html=`
+    <div class="round-badge">🏆 라운드 ${roundNum} &nbsp;·&nbsp; 누적 ${matchHistory.length}경기</div>
+    <div class="history-info">🔀 게임 타입 무작위 &nbsp;|&nbsp; ⚖️ 참여 횟수 균등 &nbsp;|&nbsp; ✋ 동일 조합 회피</div>
+    <div class="stats-row" style="margin-bottom:20px;">
+      ${statBox(matches.length,'이번 게임','var(--success)')}
+      ${statBox(typeCounts['남자복식'],'남자복식','var(--male)')}
+      ${statBox(typeCounts['혼합복식'],'혼합복식','#cc5de8')}
+      ${statBox(typeCounts['여자복식'],'여자복식','var(--female)')}
+      ${typeCounts['기타']>0?statBox(typeCounts['기타'],'기타','#ffa94d'):''}
+    </div>
+    <div class="match-list">`;
+
+  matches.forEach(m=>{
+    const tc=typeClass[m.type]||'mt-other';
+    const renderTeam=(team,label)=>`
+      <div class="team-box">
+        <div class="team-lbl">${label}</div>
+        ${team.map(p=>`
+          <div class="team-player">
+            <div class="team-player-left">
+              ${avatarHtml(p,28,'av-sm','av-sm-init')}
+              <span class="pname">${escHtml(p.name)}</span>
+            </div>
+            <div class="pbadges">
+              <span class="chip chip-${p.gender==='male'?'m':'f'}" style="font-size:0.72rem;padding:2px 7px;">${p.gender==='male'?'♂':'♀'}</span>
+              <span class="chip chip-${p.skill.toLowerCase()}" style="font-size:0.72rem;padding:2px 7px;">${p.skill}조</span>
+            </div>
+          </div>`).join('')}
+        <div class="team-total">합계 ${team.reduce((s,p)=>s+SV[p.skill],0)}점</div>
+      </div>`;
+    html+=`
+      <div class="mcard">
+        <div class="mcard-head">
+          <span class="mgame-num">🏸 게임 ${m.number}${m.repeated?'<span class="repeat-warn">⚠️반복</span>':''}</span>
+          <span class="mtype ${tc}">${m.type}</span>
+          <span class="mbal">${balLabel(m.bal)}</span>
+        </div>
+        <div class="mcard-body">
+          ${renderTeam(m.team1,'팀 1')}
+          <div class="vs-txt">VS</div>
+          ${renderTeam(m.team2,'팀 2')}
+        </div>
+      </div>`;
+  });
+  html+='</div>';
+
+  if(remaining.length>0){
+    html+=`
+      <div class="remain-section">
+        <div class="remain-lbl">⏳ 대기 선수 (${remaining.length}명)</div>
+        <div class="remain-list">
+          ${remaining.map(p=>`
+            <div class="remain-chip">
+              ${avatarHtml(p,24,'av-remain','av-remain-init')}
+              <span>${escHtml(p.name)}</span>
+              <span class="chip chip-${p.skill.toLowerCase()}" style="font-size:0.72rem;padding:2px 7px;">${p.skill}조</span>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  // 참여 현황 (누적 게임 수)
+  if(players.some(p=>(p.gamesPlayed||0)>0)){
+    const maxG=Math.max(...players.map(p=>p.gamesPlayed||0));
+    const minG=Math.min(...players.map(p=>p.gamesPlayed||0));
+    const sorted=[...players].sort((a,b)=>(a.gamesPlayed||0)-(b.gamesPlayed||0));
+    html+=`
+      <div class="remain-section" style="margin-top:24px;">
+        <div class="remain-lbl">📊 누적 참여 현황 (최소 ${minG} · 최대 ${maxG}경기)</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${sorted.map(p=>{
+            const g=p.gamesPlayed||0;
+            const low=g===minG&&minG<maxG;
+            const high=g===maxG&&minG<maxG;
+            const color=low?'rgba(81,207,102,0.15)':high?'rgba(255,100,100,0.1)':'rgba(255,255,255,0.04)';
+            const border=low?'rgba(81,207,102,0.4)':high?'rgba(255,100,100,0.3)':'var(--border)';
+            return `<div style="display:flex;align-items:center;gap:5px;background:${color};border:1px solid ${border};border-radius:16px;padding:4px 12px;font-size:0.8rem;">
+              <span>${escHtml(p.name)}</span>
+              <span style="color:var(--muted);font-size:0.75rem;">${g}경기</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }
+
+  out.innerHTML=html;
+}
+
+// =====================================================
+//  UTILITY
+// =====================================================
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+
+
+</body>
+</html>
