@@ -234,6 +234,14 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);min-height
   .pname{font-size:0.85rem;}
 }
 
+/* LOGIN MODAL */
+.login-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:28px 24px;width:100%;max-width:320px;display:flex;flex-direction:column;gap:12px;}
+.login-title{font-size:1rem;font-weight:700;color:var(--accent);text-align:center;margin-bottom:4px;}
+.login-input{width:100%;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-size:0.95rem;outline:none;transition:border-color 0.2s;}
+.login-input:focus{border-color:var(--accent);}
+.login-err{font-size:0.8rem;color:#ff8787;text-align:center;padding:4px 0;}
+
 @media print{
   body{background:#fff;color:#000;padding:10px;}
   .title-kor{-webkit-text-fill-color:#000;color:#000;background:none;font-size:2rem;}

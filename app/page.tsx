@@ -39,6 +39,16 @@ export default function Page() {
   const [ocrPct, setOcrPct] = useState(0)
   const [ocrMsg, setOcrMsg] = useState('')
   const [ocrNotice, setOcrNotice] = useState<{ type: 'success' | 'warning' | 'error'; msg: string } | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [showLogin, setShowLogin] = useState(false)
+  const [loginId, setLoginId] = useState('')
+  const [loginPw, setLoginPw] = useState('')
+  const [loginErr, setLoginErr] = useState('')
+
+  // ── Admin session ──────────────────────────────────────
+  useEffect(() => {
+    setIsAdmin(sessionStorage.getItem('baejjang_admin') === '1')
+  }, [])
 
   // ── Date ──────────────────────────────────────────────
   useEffect(() => {
@@ -208,6 +218,20 @@ export default function Page() {
     setPlayers(prev => prev.map(p => ({ ...p, games_played: 0 })))
   }
 
+  // ── Admin login/logout ────────────────────────────────
+  function doLogin() {
+    if (loginId === 'baejjang' && loginPw === '0033') {
+      sessionStorage.setItem('baejjang_admin', '1')
+      setIsAdmin(true); setShowLogin(false); setLoginErr(''); setLoginId(''); setLoginPw('')
+    } else {
+      setLoginErr('아이디 또는 비밀번호가 올바르지 않습니다.')
+    }
+  }
+  function doLogout() {
+    sessionStorage.removeItem('baejjang_admin')
+    setIsAdmin(false)
+  }
+
   async function startOver() {
     if (!confirm('새 게임을 시작합니다. 오늘 데이터가 삭제됩니다. 계속할까요?')) return
     if (session?.id) await supabase.from('sessions').delete().eq('id', session.id)
@@ -298,6 +322,24 @@ export default function Page() {
         </div>
       )}
 
+      {/* Login Modal */}
+      {showLogin && (
+        <div className="login-overlay" onClick={() => setShowLogin(false)}>
+          <div className="login-box" onClick={e => e.stopPropagation()}>
+            <div className="login-title">🔐 관리자 로그인</div>
+            <input className="login-input" placeholder="아이디" value={loginId} onChange={e => setLoginId(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && doLogin()} autoComplete="username" />
+            <input className="login-input" type="password" placeholder="비밀번호" value={loginPw} onChange={e => setLoginPw(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && doLogin()} autoComplete="current-password" />
+            {loginErr && <div className="login-err">{loginErr}</div>}
+            <div style={{ display:'flex', gap:8, marginTop:4 }}>
+              <button className="btn btn-ghost" style={{ flex:1 }} onClick={() => setShowLogin(false)}>취소</button>
+              <button className="btn btn-gold" style={{ flex:1 }} onClick={doLogin}>로그인</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <header className="header">
         <div className="header-row">
@@ -307,10 +349,23 @@ export default function Page() {
         </div>
         <div className="title-eng">BAEJJANG — BADMINTON MATCHING DASHBOARD</div>
         <div className="date-chip">{today}</div>
+        <div style={{ marginTop:10 }}>
+          {isAdmin
+            ? <button className="btn btn-ghost btn-sm" onClick={doLogout} style={{ fontSize:'0.75rem', padding:'4px 14px' }}>관리자 로그아웃</button>
+            : <button className="btn btn-ghost btn-sm" onClick={() => setShowLogin(true)} style={{ fontSize:'0.75rem', padding:'4px 14px', opacity:0.5 }}>관리자</button>
+          }
+        </div>
       </header>
 
-      {/* ── STEP 1: Registration ── */}
-      {step === 1 && (
+      {/* ── STEP 1: Registration (관리자 전용) ── */}
+      {step === 1 && !isAdmin && (
+        <div className="card" style={{ textAlign:'center', padding:'48px 24px' }}>
+          <div style={{ fontSize:'3rem', marginBottom:16 }}>🏸</div>
+          <div style={{ fontSize:'1.1rem', fontWeight:700, color:'var(--accent)', marginBottom:8 }}>게임 매칭 대기 중입니다.</div>
+          <div style={{ fontSize:'0.85rem', color:'var(--muted)' }}>관리자가 매칭을 시작하면 결과가 여기에 표시됩니다.</div>
+        </div>
+      )}
+      {step === 1 && isAdmin && (
         <div className="card">
           <div className="card-title">📋 금일 참여 인원 등록</div>
           <div className="method-tabs">
@@ -409,8 +464,8 @@ export default function Page() {
         </div>
       )}
 
-      {/* ── STEP 2: Review ── */}
-      {step === 2 && (
+      {/* ── STEP 2: Review (관리자 전용) ── */}
+      {step === 2 && isAdmin && (
         <div className="card">
           <div className="card-title">✅ 참여자 확인 ({formRows.length}명)</div>
           <div className="reg-grid">
@@ -449,8 +504,8 @@ export default function Page() {
       {/* ── STEP 3: Dashboard ── */}
       {step === 3 && (
         <>
-          {/* Participants */}
-          <div className="card">
+          {/* Participants (관리자 전용) */}
+          {isAdmin && <div className="card">
             <div className="card-title">👥 오늘의 참여자</div>
             <div className="stats-row">
               {[
@@ -496,7 +551,16 @@ export default function Page() {
                 🏸 매칭 시작{arrivedCount >= 4 ? ` (도착 ${arrivedCount}명)` : ''}
               </button>
             </div>
-          </div>
+          </div>}
+
+          {/* 일반 사용자: 매칭 대기 중 메시지 */}
+          {!result && !isAdmin && (
+            <div className="card" style={{ textAlign:'center', padding:'48px 24px' }}>
+              <div style={{ fontSize:'3rem', marginBottom:16 }}>🏸</div>
+              <div style={{ fontSize:'1.1rem', fontWeight:700, color:'var(--accent)', marginBottom:8 }}>게임 매칭 대기 중입니다.</div>
+              <div style={{ fontSize:'0.85rem', color:'var(--muted)' }}>관리자가 매칭을 시작하면 결과가 여기에 자동으로 표시됩니다.</div>
+            </div>
+          )}
 
           {/* Match results */}
           {result && (
@@ -613,10 +677,12 @@ export default function Page() {
                   </div>
                 )
               })()}
-              <div className="action-bar" style={{ marginTop: 20 }}>
-                <button className="btn btn-ghost" onClick={resetHistory}>히스토리 초기화</button>
-                <button className="btn btn-blue" onClick={() => doMatch(true)} style={{ flex: 1 }}>다음 라운드 →</button>
-              </div>
+              {isAdmin && (
+                <div className="action-bar" style={{ marginTop: 20 }}>
+                  <button className="btn btn-ghost" onClick={resetHistory}>히스토리 초기화</button>
+                  <button className="btn btn-blue" onClick={() => doMatch(true)} style={{ flex: 1 }}>다음 라운드 →</button>
+                </div>
+              )}
             </div>
           )}
         </>
