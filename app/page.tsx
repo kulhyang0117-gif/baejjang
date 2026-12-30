@@ -635,11 +635,9 @@ export default function Page() {
                             </div>
                             <div className="pbadges">
                               <span className={`chip chip-${p.gender==='male'?'m':'f'}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.gender==='male'?'♂':'♀'}</span>
-                              <span className={`chip chip-${p.skill.toLowerCase()}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.skill}조</span>
                             </div>
                           </div>
                         ))}
-                        <div className="team-total">합계 {m.team1.reduce((s,p)=>s+SV[p.skill],0)}점</div>
                       </div>
                       <div className="vs-txt">VS</div>
                       <div className="team-box">
@@ -652,11 +650,9 @@ export default function Page() {
                             </div>
                             <div className="pbadges">
                               <span className={`chip chip-${p.gender==='male'?'m':'f'}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.gender==='male'?'♂':'♀'}</span>
-                              <span className={`chip chip-${p.skill.toLowerCase()}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.skill}조</span>
                             </div>
                           </div>
                         ))}
-                        <div className="team-total">합계 {m.team2.reduce((s,p)=>s+SV[p.skill],0)}점</div>
                       </div>
                     </div>
                   </div>
