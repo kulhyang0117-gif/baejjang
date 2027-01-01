@@ -9,6 +9,17 @@ import type { Player, Session, MatchResult, FormRow, Skill, Gender } from '@/lib
 const SV: Record<string, number> = { A: 1, B: 2, C: 3 }
 const SL: Record<string, string> = { A: 'A조', B: 'B조', C: 'C조' }
 
+// ── Skill preference persistence ─────────────────────────
+function getSkillPrefs(): Record<string, Skill> {
+  try { return JSON.parse(localStorage.getItem('baejjang_skill_prefs') || '{}') } catch { return {} }
+}
+function saveSkillPrefs(updates: Record<string, Skill>) {
+  try {
+    const merged = { ...getSkillPrefs(), ...updates }
+    localStorage.setItem('baejjang_skill_prefs', JSON.stringify(merged))
+  } catch {}
+}
+
 // ── Avatar ───────────────────────────────────────────────
 function initColor(name: string, gender: string) {
   const mc = ['#1971c2','#1864ab','#1c7ed6','#2f9e44','#0c8599']
@@ -44,6 +55,8 @@ export default function Page() {
   const [loginId, setLoginId] = useState('')
   const [loginPw, setLoginPw] = useState('')
   const [loginErr, setLoginErr] = useState('')
+  const [swapSelections, setSwapSelections] = useState<Array<{matchNumber: number; team: 1|2; playerId: string}>>([])
+
   const [doneGames, setDoneGames] = useState<Set<number>>(() => {
     if (typeof window === 'undefined') return new Set()
     const date = new Date().toISOString().split('T')[0]
@@ -93,7 +106,7 @@ export default function Page() {
       const team1 = h.player_ids.slice(0, half).map((id: string) => allPlayers.find(p => p.id === id)).filter(Boolean) as Player[]
       const team2 = h.player_ids.slice(half).map((id: string) => allPlayers.find(p => p.id === id)).filter(Boolean) as Player[]
       if (team1.length && team2.length)
-        allMatches.push({ number: gameNum++, type: h.game_type, team1, team2, bal: 0, repeated: false })
+        allMatches.push({ number: gameNum++, type: h.game_type, team1, team2, bal: 0, repeated: false, dbId: h.id })
     }
     if (!allMatches.length) return null
     const maxRound = Math.max(...dbH.map((h: any) => h.round_num))
@@ -139,13 +152,28 @@ export default function Page() {
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'players', filter: `session_id=eq.${sessId}` }, (payload: any) => {
         setPlayers(prev => prev.map(p => p.id === payload.new.id ? { ...p, ...payload.new } : p))
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'match_history', filter: `session_id=eq.${sessId}` }, async () => {
+        const [{ data: dbP }, { data: dbH }] = await Promise.all([
+          supabase.from('players').select('*').eq('session_id', sessId).order('sort_order'),
+          supabase.from('match_history').select('*').eq('session_id', sessId).order('created_at')
+        ])
+        if (dbP) setPlayers(dbP)
+        if (dbH?.length) {
+          setMatchHistory(dbH.map((h: any) => [...h.player_ids].sort()))
+          const rn = Math.max(...dbH.map((h: any) => h.round_num))
+          setRoundNum(rn)
+          if (dbP) { const r = buildResultFromDB(dbH, dbP); if (r) setResult(r) }
+        }
+        setSwapSelections([])
+      })
       .subscribe()
     return () => { supabase.removeChannel(ch) }
   }, [session?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Go to step 2 ──────────────────────────────────────
-  function goToStep2(parsed: Array<{ name: string; gender: Gender }>) {
-    setFormRows(parsed.map((p, i) => ({ tempId: Date.now() + i, name: p.name, gender: p.gender, skill: 'B', photo: null })))
+  function goToStep2(parsed: Array<{ name: string; gender: Gender; skill?: Skill }>) {
+    const prefs = getSkillPrefs()
+    setFormRows(parsed.map((p, i) => ({ tempId: Date.now() + i, name: p.name, gender: p.gender, skill: p.skill ?? prefs[p.name] ?? 'B', photo: null })))
     setStep(2)
   }
 
@@ -153,6 +181,7 @@ export default function Page() {
   async function confirmRegistration() {
     const valid = formRows.filter(r => r.name.trim())
     if (!valid.length) { alert('참여자가 없습니다.'); return }
+    saveSkillPrefs(Object.fromEntries(valid.map(r => [r.name.trim(), r.skill])))
     const date = new Date().toISOString().split('T')[0]
     let sessId = session?.id
     if (!sessId) {
@@ -220,6 +249,61 @@ export default function Page() {
     setPlayers(updated)
     setResult({ matches: [...(result?.matches ?? []), ...newMatches], remaining: r.remaining })
     setRoundNum(rn)
+    setSwapSelections([])
+  }
+
+  function toggleSwapPlayer(matchNumber: number, team: 1|2, playerId: string) {
+    setSwapSelections(prev => {
+      const idx = prev.findIndex(s => s.matchNumber === matchNumber && s.team === team && s.playerId === playerId)
+      if (idx !== -1) return prev.filter((_, i) => i !== idx)
+      return [...prev, { matchNumber, team, playerId }].slice(-2)
+    })
+  }
+
+  async function executeSwap() {
+    if (swapSelections.length !== 2 || !result) return
+    const [selA, selB] = swapSelections
+    const matchA = result.matches.find(m => m.number === selA.matchNumber)
+    const matchB = result.matches.find(m => m.number === selB.matchNumber)
+    if (!matchA || !matchB) return
+    const playerA = (selA.team === 1 ? matchA.team1 : matchA.team2).find(p => p.id === selA.playerId)
+    const playerB = (selB.team === 1 ? matchB.team1 : matchB.team2).find(p => p.id === selB.playerId)
+    if (!playerA || !playerB) return
+
+    const newMatches = result.matches.map(m => {
+      if (m.number !== selA.matchNumber && m.number !== selB.matchNumber) return m
+      let team1 = [...m.team1]
+      let team2 = [...m.team2]
+      if (m.number === selA.matchNumber) {
+        if (selA.team === 1) team1 = team1.map(p => p.id === selA.playerId ? playerB : p)
+        else team2 = team2.map(p => p.id === selA.playerId ? playerB : p)
+      }
+      if (m.number === selB.matchNumber) {
+        if (selB.team === 1) team1 = team1.map(p => p.id === selB.playerId ? playerA : p)
+        else team2 = team2.map(p => p.id === selB.playerId ? playerA : p)
+      }
+      return { ...m, team1, team2 }
+    })
+
+    setResult({ ...result, matches: newMatches })
+    setSwapSelections([])
+
+    if (session?.id) {
+      const updA = newMatches.find(m => m.number === selA.matchNumber)!
+      if (updA.dbId) {
+        await supabase.from('match_history').update({
+          player_ids: [...updA.team1.map(p => p.id), ...updA.team2.map(p => p.id)]
+        }).eq('id', updA.dbId)
+      }
+      if (selA.matchNumber !== selB.matchNumber) {
+        const updB = newMatches.find(m => m.number === selB.matchNumber)!
+        if (updB.dbId) {
+          await supabase.from('match_history').update({
+            player_ids: [...updB.team1.map(p => p.id), ...updB.team2.map(p => p.id)]
+          }).eq('id', updB.dbId)
+        }
+      }
+    }
   }
 
   async function resetHistory() {
@@ -319,7 +403,18 @@ export default function Page() {
   // ── Manual form ───────────────────────────────────────
   const mkRow = (): FormRow => ({ tempId: Date.now() + Math.random(), name: '', gender: 'male', skill: 'B', photo: null })
   function initManual(n: number) { setManualRows(Array.from({ length: n }, mkRow)) }
-  function updManual(id: number, ch: Partial<FormRow>) { setManualRows(prev => prev.map(r => r.tempId === id ? { ...r, ...ch } : r)) }
+  function updManual(id: number, ch: Partial<FormRow>) {
+    setManualRows(prev => prev.map(r => {
+      if (r.tempId !== id) return r
+      const updated = { ...r, ...ch }
+      // 이름이 변경됐을 때 저장된 구력 자동 적용 (사용자가 아직 구력을 명시 변경하지 않은 경우)
+      if (ch.name !== undefined) {
+        const pref = getSkillPrefs()[ch.name.trim()]
+        if (pref) updated.skill = pref
+      }
+      return updated
+    }))
+  }
   function submitManual() {
     const v = manualRows.filter(r => r.name.trim()); if (!v.length) { alert('이름을 입력해 주세요.'); return }
     goToStep2(v)
@@ -510,7 +605,10 @@ export default function Page() {
                 <div className="skill-tog">
                   {(['A','B','C'] as const).map(s => (
                     <button key={s} className={r.skill === s ? `on-${s.toLowerCase()}` : ''}
-                      onClick={() => setFormRows(prev => prev.map(x => x.tempId === r.tempId ? { ...x, skill: s } : x))}>{s}조</button>
+                      onClick={() => {
+                        setFormRows(prev => prev.map(x => x.tempId === r.tempId ? { ...x, skill: s } : x))
+                        if (r.name.trim()) saveSkillPrefs({ [r.name.trim()]: s })
+                      }}>{s}조</button>
                   ))}
                 </div>
                 <button className="btn btn-icon btn-ghost" onClick={() => setFormRows(prev => prev.filter(x => x.tempId !== r.tempId))}>✕</button>
@@ -613,6 +711,24 @@ export default function Page() {
                   </div>
                 )
               })()}
+              {/* Swap bar (admin only) */}
+              {isAdmin && (
+                <div className="swap-bar">
+                  <span className="swap-hint">
+                    {swapSelections.length === 0 && '선수를 클릭해 자리를 바꿀 수 있습니다'}
+                    {swapSelections.length === 1 && '✔ 1명 선택됨 — 바꿀 상대를 선택하세요'}
+                    {swapSelections.length === 2 && '✔ 2명 선택 완료 — 바꾸기를 누르세요'}
+                  </span>
+                  {swapSelections.length > 0 && (
+                    <div style={{ display:'flex', gap:8 }}>
+                      <button className="btn btn-ghost btn-sm" onClick={() => setSwapSelections([])}>취소</button>
+                      {swapSelections.length === 2 && (
+                        <button className="btn btn-gold btn-sm" onClick={executeSwap}>🔄 바꾸기</button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
               {/* Match cards */}
               <div className="match-list">
                 {result.matches.map(m => (
@@ -627,32 +743,44 @@ export default function Page() {
                     <div className="mcard-body">
                       <div className="team-box">
                         <div className="team-lbl">팀 1</div>
-                        {m.team1.map(p => (
-                          <div key={p.id} className="team-player">
-                            <div className="team-player-left">
-                              <Avatar p={p} size={28} cls="av-sm-init" />
-                              <span className="pname">{p.name}</span>
+                        {m.team1.map(p => {
+                          const isSel = swapSelections.some(s => s.matchNumber === m.number && s.team === 1 && s.playerId === p.id)
+                          return (
+                            <div key={p.id}
+                              className={`team-player${isAdmin ? ' player-swappable' : ''}${isSel ? ' player-selected' : ''}`}
+                              onClick={isAdmin ? () => toggleSwapPlayer(m.number, 1, p.id) : undefined}
+                            >
+                              <div className="team-player-left">
+                                <Avatar p={p} size={28} cls="av-sm-init" />
+                                <span className="pname">{p.name}</span>
+                              </div>
+                              <div className="pbadges">
+                                <span className={`chip chip-${p.gender==='male'?'m':'f'}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.gender==='male'?'♂':'♀'}</span>
+                              </div>
                             </div>
-                            <div className="pbadges">
-                              <span className={`chip chip-${p.gender==='male'?'m':'f'}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.gender==='male'?'♂':'♀'}</span>
-                            </div>
-                          </div>
-                        ))}
+                          )
+                        })}
                       </div>
                       <div className="vs-txt">VS</div>
                       <div className="team-box">
                         <div className="team-lbl">팀 2</div>
-                        {m.team2.map(p => (
-                          <div key={p.id} className="team-player">
-                            <div className="team-player-left">
-                              <Avatar p={p} size={28} cls="av-sm-init" />
-                              <span className="pname">{p.name}</span>
+                        {m.team2.map(p => {
+                          const isSel = swapSelections.some(s => s.matchNumber === m.number && s.team === 2 && s.playerId === p.id)
+                          return (
+                            <div key={p.id}
+                              className={`team-player${isAdmin ? ' player-swappable' : ''}${isSel ? ' player-selected' : ''}`}
+                              onClick={isAdmin ? () => toggleSwapPlayer(m.number, 2, p.id) : undefined}
+                            >
+                              <div className="team-player-left">
+                                <Avatar p={p} size={28} cls="av-sm-init" />
+                                <span className="pname">{p.name}</span>
+                              </div>
+                              <div className="pbadges">
+                                <span className={`chip chip-${p.gender==='male'?'m':'f'}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.gender==='male'?'♂':'♀'}</span>
+                              </div>
                             </div>
-                            <div className="pbadges">
-                              <span className={`chip chip-${p.gender==='male'?'m':'f'}`} style={{ fontSize:'0.72rem',padding:'2px 7px' }}>{p.gender==='male'?'♂':'♀'}</span>
-                            </div>
-                          </div>
-                        ))}
+                          )
+                        })}
                       </div>
                     </div>
                   </div>

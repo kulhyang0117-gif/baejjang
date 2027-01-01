@@ -35,6 +35,7 @@ export interface MatchGame {
   team2: Player[]
   bal: number
   repeated: boolean
+  dbId?: string
 }
 
 export interface MatchResult {
